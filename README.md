@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="assets/ModelMoth.iconset/icon_256x256@2x.png" width="160" alt="ModelMoth mascot">
-</p>
+![Christmas Moth](assets/mascot.png)
 
 <h1 align="center">ModelMoth</h1>
 
