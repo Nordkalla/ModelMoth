@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LoRALoom</title>
+<title>ModelMoth</title>
 <style>
 :root {
   --paper:#f7f4e9; --sage:#dce5d3; --ink:#344536;
@@ -61,7 +61,7 @@ main {padding:15px}
 <body>
 <header>
 <div>
-<h1>🌿 LoRALoom</h1>
+<h1>🌿 ModelMoth</h1>
 <small>A little library of latent magic.</small>
 </div>
 <small id="count">Loading catalogue…</small>
@@ -240,7 +240,7 @@ async function exportText(format,id){
  if(!r.ok)throw new Error(await r.text());
  return (await r.text()).split("\n").slice(4).join("\n");
  }));
- return "# LoRALoom Model Catalogue\n\n"+parts.join("\n");
+ return "# ModelMoth Model Catalogue\n\n"+parts.join("\n");
 }
 async function copyContext(id){
  try{

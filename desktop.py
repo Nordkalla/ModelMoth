@@ -24,6 +24,123 @@ from loom_theme import (
 )
 
 
+
+# MODELMOTH BOTANICAL DROPDOWNS
+
+from PySide6.QtWidgets import (
+    QComboBox, QListView, QFrame, QProxyStyle, QStyle
+)
+
+
+class BotanicalComboStyle(QProxyStyle):
+    def styleHint(
+        self, hint, option=None, widget=None,
+        returnData=None
+    ):
+        if hint == QStyle.StyleHint.SH_ComboBox_Popup:
+            return 0
+
+        return super().styleHint(
+            hint, option, widget, returnData
+        )
+
+
+
+def polish_dropdowns(window):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QRegion, QPainterPath
+    from PySide6.QtCore import QRectF
+    from PySide6.QtCore import QObject, QEvent
+
+    class PopupPolisher(QObject):
+        def eventFilter(self, obj, event):
+            if event.type() in (
+                QEvent.Type.Show,
+                QEvent.Type.Resize
+            ):
+                path = QPainterPath()
+                path.addRoundedRect(
+                    QRectF(obj.rect()), 9, 9
+                )
+                obj.setMask(QRegion(
+                    path.toFillPolygon().toPolygon()
+                ))
+            return False
+
+    window._combo_styles = []
+    window._popup_filters = []
+
+    for combo in window.findChildren(QComboBox):
+        style = BotanicalComboStyle("Fusion")
+        style.setParent(combo)
+        window._combo_styles.append(style)
+        combo.setStyle(style)
+
+        view = QListView(combo)
+        view.setFrameShape(QFrame.Shape.NoFrame)
+        view.setSpacing(1)
+        view.setUniformItemSizes(True)
+
+        combo.setView(view)
+        combo.setMaxVisibleItems(12)
+
+        view.setStyleSheet("""
+            QListView {
+                background: #faf8f0;
+                color: #344b38;
+                border: none;
+                padding: 3px;
+                outline: none;
+                font-size: 13px;
+            }
+
+            QListView::item {
+                min-height: 23px;
+                padding: 3px 8px;
+                border: none;
+                border-radius: 5px;
+            }
+
+            QListView::item:hover {
+                background: #e4ecde;
+                color: #304c35;
+            }
+
+            QListView::item:selected {
+                background: #c7dbc0;
+                color: #29472e;
+                border: none;
+            }
+        """)
+
+        popup = view.window()
+
+        if popup is not window and popup is not combo:
+            popup.setWindowFlag(
+                Qt.WindowType.FramelessWindowHint, True
+            )
+
+            popup.setAttribute(
+                Qt.WidgetAttribute.WA_TranslucentBackground,
+                True
+            )
+
+            popup.setStyleSheet("""
+                QFrame {
+                    background: #faf8f0;
+                    border: 1px solid #a9bca0;
+                    border-radius: 9px;
+                }
+            """)
+
+            if popup.layout():
+                popup.layout().setContentsMargins(2, 2, 2, 2)
+
+            polisher = PopupPolisher(popup)
+            popup.installEventFilter(polisher)
+            window._popup_filters.append(polisher)
+
+
 class Worker(QObject):
     finished = Signal(object)
     failed = Signal(str)
@@ -52,12 +169,12 @@ class ImportDialog(QDialog):
         layout.addWidget(heading)
 
         layout.addWidget(QLabel(
-            "Paste Civitai model URLs or numeric IDs, one per line."
+            "Paste Civitai, Hugging Face or GitHub URLs, one per line."
         ))
 
         self.urls = QTextEdit()
         self.urls.setPlaceholderText(
-            "https://civitai.com/models/123456/example"
+            "https://huggingface.co/Comfy-Org/Qwen-Image-Edit"
         )
         layout.addWidget(self.urls)
 
@@ -77,11 +194,11 @@ class ImportDialog(QDialog):
         return self.urls.toPlainText().split()
 
 
-class LoRALoom(QMainWindow):
+class ModelMoth(QMainWindow):
     def __init__(self):
         super().__init__()
 
-        self.setWindowTitle("LoRALoom")
+        self.setWindowTitle("ModelMoth")
         self.resize(1400, 900)
         self.setMinimumSize(900, 600)
 
@@ -93,6 +210,7 @@ class LoRALoom(QMainWindow):
         self.first_load = True
 
         self.make_interface()
+        polish_dropdowns(self)
         self.make_menus()
         self.reload()
 
@@ -155,11 +273,36 @@ class LoRALoom(QMainWindow):
         left.setContentsMargins(18, 20, 18, 16)
         left.setSpacing(7)
 
-        brand = QLabel("🌿 LoRALoom")
+        brand = QLabel("ModelMoth")
         brand.setObjectName("brand")
-        left.addWidget(brand)
 
-        subtitle = QLabel("A little library of latent magic.")
+        from PySide6.QtSvgWidgets import QSvgWidget
+        from PySide6.QtWidgets import QHBoxLayout
+        from PySide6.QtGui import QIcon
+        from pathlib import Path
+
+        moth_path = (
+            Path(__file__).resolve().parent
+            / "assets/modelmoth.svg"
+        )
+
+        brand_row = QHBoxLayout()
+        brand_row.setContentsMargins(0, 0, 0, 0)
+        brand_row.setSpacing(7)
+
+        moth = QSvgWidget(str(moth_path))
+        moth.setFixedSize(34, 34)
+
+        brand_row.addWidget(moth)
+        brand_row.addWidget(brand)
+        brand_row.addStretch()
+
+        left.addLayout(brand_row)
+
+        self.setWindowIcon(QIcon(str(moth_path)))
+
+
+        subtitle = QLabel("An illuminated library of latent magic.")
         subtitle.setObjectName("subtitle")
         left.addWidget(subtitle)
 
@@ -172,12 +315,12 @@ class LoRALoom(QMainWindow):
                 "＋  Import models",
                 self.import_models,
                 "Import model metadata and instructions "
-                "from Civitai URLs or model IDs."
+                "from Civitai, Hugging Face or GitHub."
             ),
             (
                 "↓  Gather downloads",
                 self.gather_downloads,
-                "Identify downloaded LoRAs, check for "
+                "Inspect downloaded models, check for "
                 "duplicates and review installation destinations."
             ),
             (
@@ -190,7 +333,7 @@ class LoRALoom(QMainWindow):
                 "↻  Refresh metadata",
                 self.refresh_models,
                 "Update creator descriptions, versions "
-                "and model metadata from Civitai."
+                "and model metadata from their original providers."
             ),
             (
                 "▤  Copy AI context",
@@ -419,8 +562,8 @@ class LoRALoom(QMainWindow):
         splitter.setStretchFactor(1, 1)
 
         self.overview.setMarkdown(
-            "# Welcome to LoRALoom\n\n"
-            "Import Civitai URLs to build your personal model library.\n\n"
+            "# Welcome to ModelMoth\n\n"
+            "Import models from multiple sources to build your library.\n\n"
             "Models are grouped by their intended base model family. "
             "Each version has its own compatibility record."
         )
@@ -615,6 +758,7 @@ class LoRALoom(QMainWindow):
 
         self.tree.blockSignals(True)
         self.tree.clear()
+        self.tree.setIndentation(10)
 
         filtered = self.filtered()
         groups = {}
@@ -623,18 +767,68 @@ class LoRALoom(QMainWindow):
             family = entry["family"]
             model_id = entry["model_id"]
 
-            groups.setdefault(family, {})
-            groups[family].setdefault(model_id, [])
-            groups[family][model_id].append(entry)
+            kind = str(entry.get("type") or "Unclassified")
+            kind = {
+                "lora": "LoRAs",
+                "locon": "LoRAs",
+                "checkpoint": "Checkpoints",
+                "diffusion model": "Diffusion models",
+                "vae": "VAEs",
+                "hypernetwork": "Hypernetworks",
+                "text encoder": "Text encoders",
+                "vision encoder": "Vision encoders",
+                "embedding": "Embeddings",
+                "controlnet": "ControlNet",
+                "upscaler": "Upscalers",
+            }.get(kind.casefold(), kind)
+            groups.setdefault((kind, family), {})
+            groups[(kind, family)].setdefault(model_id, [])
+            groups[(kind, family)][model_id].append(entry)
 
         selected_item = None
         first_item = None
 
-        for family, models in groups.items():
-            family_key = f"family:{family}"
+        type_nodes = {}
+
+        order = {
+            "LoRAs": 0,
+            "Checkpoints": 1,
+            "Diffusion models": 2,
+            "VAEs": 3,
+            "Text encoders": 4,
+        }
+
+        for (kind, family), models in sorted(
+            groups.items(),
+            key=lambda pair: (
+                order.get(pair[0][0], 99),
+                pair[0][0].casefold(),
+                pair[0][1].casefold()
+            )
+        ):
+            if kind not in type_nodes:
+                category = QTreeWidgetItem(
+                    self.tree, [kind]
+                )
+                category.setData(
+                    0, role + 1, f"type:{kind}"
+                )
+                category_font = QFont()
+                category_font.setBold(True)
+                category.setFont(0, category_font)
+                category.setExpanded(
+                    self.first_load
+                    or f"type:{kind}" in expanded
+                    or not any(
+                        k.startswith("type:")
+                        for k in expanded
+                    )
+                )
+                type_nodes[kind] = category
+            family_key = f"family:{kind}:{family}"
 
             parent = QTreeWidgetItem(
-                self.tree,
+                type_nodes[kind],
                 [f"{family}  ·  {len(models)} models"]
             )
 
@@ -666,7 +860,7 @@ class LoRALoom(QMainWindow):
 
                     item.setToolTip(
                         0,
-                        preferred["base_model"]
+                        name + "\\n" + preferred["base_model"]
                         + " | " + preferred["type"]
                     )
 
@@ -678,7 +872,7 @@ class LoRALoom(QMainWindow):
 
                     continue
 
-                model_key = f"model:{family}:{model_id}"
+                model_key = f"model:{kind}:{family}:{model_id}"
 
                 installed_count = sum(
                     e["installed"] for e in versions
@@ -700,7 +894,7 @@ class LoRALoom(QMainWindow):
 
                 model.setToolTip(
                     0,
-                    f"{len(versions)} versions · "
+                    name + "\\n" + f"{len(versions)} versions · "
                     f"{installed_count} installed"
                 )
 
@@ -841,7 +1035,7 @@ class LoRALoom(QMainWindow):
 
         if not entry["examples"]:
             example_text.append(
-                "No generation metadata was supplied by Civitai."
+                "No generation examples were supplied by the source."
             )
 
         self.examples.setMarkdown("\n\n".join(example_text))
@@ -988,7 +1182,7 @@ class LoRALoom(QMainWindow):
             )
 
         self.run_job(
-            "Gathering Civitai metadata…", work, complete
+            "Gathering model metadata…", work, complete
         )
 
     def gather_downloads(self):
@@ -1025,7 +1219,7 @@ class LoRALoom(QMainWindow):
                 return
 
             self.run_job(
-                "Installing selected LoRAs…",
+                "Installing selected models…",
                 lambda: intake.install(selected),
                 self.intake_complete
             )
@@ -1107,7 +1301,7 @@ class LoRALoom(QMainWindow):
 
             for mid in ids:
                 try:
-                    loom.import_model(str(mid))
+                    loom.refresh_catalogued_model(mid)
                 except Exception as exc:
                     failures.append(f"{mid}: {exc}")
 
@@ -1224,7 +1418,7 @@ if __name__ == "__main__":
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
 
-    window = LoRALoom()
+    window = ModelMoth()
     # APPLY UI POLISH V3
     from loom_polish import apply
     apply(window)

@@ -79,7 +79,7 @@ def download(url):
             timeout=(10, 30),
             allow_redirects=False,
             headers={
-                "User-Agent": "LoRALoom/0.3",
+                "User-Agent": "ModelMoth/0.3",
                 "Accept": "image/*"
             }
         ) as response:
@@ -267,7 +267,7 @@ def favourite(model_id, version_id, key):
 
 def export_context():
     entries = []
-    markdown = ["# LoRALoom Gallery Reference", ""]
+    markdown = ["# ModelMoth Gallery Reference", ""]
 
     for path in sorted(CACHE.glob("*/*/metadata.json")):
         model_id = path.parent.parent.name

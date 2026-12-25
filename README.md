@@ -1,13 +1,13 @@
-# 🌿 LoRALoom
+# 🦋 ModelMoth
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm%20Noncommercial-7C946B.svg)](LICENSE)
 
 *A little library of latent magic.*
 
-LoRALoom is a local-first desktop application for organising,
-discovering, documenting and sharing LoRA models used in ComfyUI.
+ModelMoth is a local-first desktop application for organising,
+discovering, documenting and sharing generative models used in ComfyUI.
 
-Built with Python and PySide6, LoRALoom combines practical model
+Built with Python and PySide6, ModelMoth combines practical model
 management with a warm, botanical-inspired interface.
 
 ## Features
@@ -59,13 +59,13 @@ for use with AI assistants and other local development tools.
 
 ## Installation
 
-LoRALoom is currently developed and tested on macOS.
+ModelMoth is currently developed and tested on macOS.
 
 Python 3.13 is recommended.
 
 Clone the repository:
 
-    git clone https://github.com/Nordkalla/LoRALoom.git
+    git clone https://github.com/Nordkalla/ModelMoth.git
     cd LoRALoom
 
 Create a virtual environment:
@@ -105,26 +105,26 @@ Never commit API keys to the repository.
 Your catalogue, cached gallery images, favourites, generated cards,
 local model files and personal configuration remain outside version control.
 
-LoRALoom contacts Civitai when retrieving model metadata,
+ModelMoth contacts Civitai when retrieving model metadata,
 discovering models by hash or downloading gallery illustrations.
 
 ## Model safety
 
-LoRALoom is intended for safetensors-based LoRA management.
+ModelMoth is intended for local model catalogue management.
 
 Model files should only be obtained from trusted sources.
 Metadata and hash matching do not establish that a model is safe.
 
 ## Compatibility
 
-LoRALoom is under active development.
+ModelMoth is under active development.
 
 macOS is the initial development platform. Other operating systems
 may require changes to ComfyUI path discovery and desktop integration.
 
 ## Attribution
 
-LoRALoom does not claim ownership of third-party models,
+ModelMoth does not claim ownership of third-party models,
 creator descriptions or gallery illustrations.
 
 Models and artwork remain subject to their respective creators'
@@ -132,7 +132,7 @@ licensing and distribution terms.
 
 ## License
 
-LoRALoom is source-available under the
+ModelMoth is source-available under the
 [PolyForm Noncommercial License 1.0.0](LICENSE).
 
 Personal and other permitted noncommercial use, modification,
@@ -143,3 +143,26 @@ For separate commercial licensing permission, contact Nordkalla.
 
 Third-party dependencies, models and artwork retain their
 respective licenses.
+
+
+## ModelMoth development status
+
+ModelMoth is the successor to LoRALoom, expanding the
+original LoRA library into a multi-source model catalogue
+for ComfyUI.
+
+Current capabilities include:
+
+- Civitai, Hugging Face and GitHub metadata providers.
+- Extensible model type registry.
+- Safe safetensors header inspection.
+- Published SHA256 matching.
+- Provider-independent catalogue identities.
+- Personal notes, ratings and generation galleries.
+- Model-type and architecture-based library navigation.
+
+Universal installation and dependency management remain
+under active development.
+
+Existing LoRALoom libraries retain their database and
+catalogue identities.

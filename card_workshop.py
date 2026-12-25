@@ -90,6 +90,9 @@ def font(size, serif=False, bold=False):
 
 
 def version_url(entry):
+    if entry.get("provider", "civitai") != "civitai":
+        return entry.get("source_url") or ""
+
     return (
         f"https://civitai.com/models/{entry['model_id']}"
         f"?modelVersionId={entry['version_id']}"
@@ -349,7 +352,7 @@ def render_card(
     leaf(draw, M + 8, y, accent, 0.8)
 
     draw.text(
-        (M + 55, y + 5), "LoRALoom",
+        (M + 55, y + 5), "ModelMoth",
         font=font(31, serif=True, bold=True), fill=accent
     )
 
@@ -488,7 +491,7 @@ def render_card(
 
     draw.text(
         (M, y + 10),
-        "A little library of latent magic.",
+        "An illuminated library of latent magic.",
         font=font(28, serif=True),
         fill=accent
     )
@@ -516,7 +519,7 @@ class CardWorkshop(QDialog):
         self.images = gallery_images(entry)
         self.rendered = None
 
-        self.setWindowTitle("LoRALoom · Card Workshop")
+        self.setWindowTitle("ModelMoth · Card Workshop")
         self.resize(1180, 850)
 
         root = QVBoxLayout(self)
@@ -788,7 +791,7 @@ def share_menu(window, button):
 
     if not isinstance(entry, dict):
         QMessageBox.information(
-            window, "Share LoRA",
+            window, "Share model",
             "Select a model version first."
         )
         return
@@ -823,7 +826,7 @@ def share_menu(window, button):
 
 def install(window):
     # Locate the existing model action row without replacing
-    # any of the current LoRALoom interface.
+    # any of the current ModelMoth interface.
 
     for button in window.findChildren(QPushButton):
         if "copy model context" not in button.text().lower():
@@ -857,7 +860,7 @@ def install(window):
         if layout is None:
             continue
 
-        share = QPushButton("Share LoRA")
+        share = QPushButton("Share model")
         share.setObjectName("shareLoraButton")
         share.setToolTip(
             "Share a model link, copy its summary, "

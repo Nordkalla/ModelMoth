@@ -22,7 +22,7 @@ LORAS = Path(os.environ.get(
 )).expanduser()
 
 API = "https://civitai.com/api/v1"
-app = FastAPI(title="LoRALoom")
+app = FastAPI(title="ModelMoth")
 
 
 def db():
@@ -55,7 +55,7 @@ with db() as con:
 
 
 def api_get(path):
-    headers = {"User-Agent": "LoRALoom/0.1"}
+    headers = {"User-Agent": "ModelMoth/0.1"}
     token = os.environ.get("CIVITAI_API_KEY")
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -299,7 +299,7 @@ def scan():
 
 def markdown(entries, compact=False):
     lines = [
-        "# LoRALoom Model Catalogue",
+        "# ModelMoth Model Catalogue",
         "",
         f"Model versions: {len(entries)}",
         ""
@@ -427,7 +427,7 @@ def export_api(
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="loraloom")
+    parser = argparse.ArgumentParser(prog="modelmoth")
     parser.add_argument(
         "command",
         choices=[
@@ -668,21 +668,168 @@ def discover_local_models(progress=None, retry=False):
 
 
 
-# COMFY DESKTOP ROOT ADAPTER
-
-_original_scan = scan
+# MODELMOTH MULTI-CATEGORY SCANNER
 
 def scan():
     import intake
-    global LORAS
+    import model_types
 
     paths, defaults = intake.model_paths()
+    categories = model_types.scan_categories()
 
-    if "loras" not in defaults:
-        raise RuntimeError("No configured LoRA directory")
+    cache = intake.load_cache()
+    seen = set()
+    scanned_roots = set()
+    count = 0
+    hashed = 0
+    errors = []
 
-    LORAS = defaults["loras"].parent
-    return _original_scan()
+    with db() as con:
+        previous = {
+            row["path"]: dict(row)
+            for row in con.execute(
+                "SELECT * FROM local_files"
+            )
+        }
+
+    for category, extensions in categories.items():
+        for folder in paths.get(category, []):
+            folder = Path(folder).resolve()
+
+            if not folder.is_dir():
+                continue
+
+            scanned_roots.add(folder)
+
+            for path in model_types.candidates(
+                folder, extensions
+            ):
+                name = str(path.resolve())
+
+                if name in seen:
+                    continue
+
+                seen.add(name)
+
+                try:
+                    stat = path.stat()
+                    old = previous.get(name)
+
+                    if (
+                        old
+                        and old["size"] == stat.st_size
+                        and old["mtime"] == stat.st_mtime
+                    ):
+                        count += 1
+                        continue
+
+                    digest = intake.hash_file(path, cache)
+
+                    with db() as con:
+                        con.execute(
+                            """
+                            INSERT OR REPLACE INTO local_files
+                            VALUES (?, ?, ?, ?)
+                            """,
+                            (
+                                name, digest,
+                                stat.st_size, stat.st_mtime
+                            )
+                        )
+
+                    count += 1
+                    hashed += 1
+
+                except Exception as exc:
+                    errors.append(f"{name}: {exc}")
+
+    # Only prune missing files from accessible roots.
+    # Never discard records for offline storage.
+
+    with db() as con:
+        for name in previous.keys() - seen:
+            path = Path(name)
+
+            if any(
+                path.is_relative_to(folder)
+                for folder in scanned_roots
+            ) and not path.exists():
+                con.execute(
+                    "DELETE FROM local_files WHERE path=?",
+                    (name,)
+                )
+
+    intake.save_cache(cache)
+
+    return {
+        "files": count,
+        "newly_hashed": hashed,
+        "matched_versions": len(
+            catalogue(installed=True)
+        ),
+        "errors": errors,
+        "scanned_roots": sorted(
+            str(p) for p in scanned_roots
+        )
+    }
+
 
 if __name__ == "__main__":
     main()
+
+
+# MODELMOTH UNIVERSAL CATALOGUE
+
+_native_import_model = import_model
+_native_catalogue = catalogue
+
+
+def import_model(url):
+    from urllib.parse import urlparse
+    import providers
+    import universal_catalogue
+
+    url = str(url).strip()
+
+    host = urlparse(url).hostname
+
+    if host in {
+        "huggingface.co", "www.huggingface.co",
+        "github.com", "www.github.com"
+    }:
+        return universal_catalogue.store(
+            providers.lookup(url)
+        )
+
+    return _native_import_model(url)
+
+
+def catalogue(*args, **kwargs):
+    import universal_catalogue
+
+    return universal_catalogue.enrich(
+        _native_catalogue(*args, **kwargs)
+    )
+
+
+def refresh_catalogued_model(mid):
+    if int(mid) >= 0:
+        return _native_import_model(str(mid))
+
+    with db() as con:
+        row = con.execute(
+            "SELECT raw FROM models WHERE id = ?",
+            (mid,)
+        ).fetchone()
+
+    if not row:
+        raise ValueError("Model no longer exists")
+
+    record = json.loads(row["raw"])
+    source = record.get("_source_url")
+
+    if not source:
+        return {"name": record["name"], "versions": 0}
+
+    return import_model(source)
+

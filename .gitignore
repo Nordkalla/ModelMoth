@@ -51,3 +51,14 @@ Thumbs.db
 
 # Project license
 !/LICENSE
+
+*.onnx
+*.tflite
+*.h5
+*.hdf5
+*.msgpack
+.cache/
+*.token
+*.partial
+*.download
+*.crdownload

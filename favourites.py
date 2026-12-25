@@ -61,7 +61,7 @@ def collection(base="", model=""):
 
 
 def markdown(rows):
-    lines = ["# LoRALoom Favourites", ""]
+    lines = ["# ModelMoth Favourites", ""]
 
     for row in rows:
         image = row["image"]

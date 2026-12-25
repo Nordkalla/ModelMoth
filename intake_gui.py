@@ -20,8 +20,8 @@ class IntakeDialog(QDialog):
         layout.addWidget(heading)
 
         description = QLabel(
-            "Review verified LoRAs before moving them. "
-            "Duplicates, conflicts and other model types "
+            "Review identified models before installation. "
+            "Duplicates, conflicts and unsupported models "
             "will remain in Downloads."
         )
         description.setWordWrap(True)
@@ -79,7 +79,7 @@ class IntakeDialog(QDialog):
 
         buttons.button(
             QDialogButtonBox.StandardButton.Ok
-        ).setText("Install selected LoRAs")
+        ).setText("Install selected models")
 
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
