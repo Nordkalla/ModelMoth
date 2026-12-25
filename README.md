@@ -1,4 +1,6 @@
-![Christmas Moth](assets/mascot.png)
+<p align="center">
+  <img src="https://github.com/Nordkalla/ModelMoth/blob/main/assets/mascot.png?raw=true" width="128" alt="Christmas Moth">
+</p>
 
 <h1 align="center">ModelMoth</h1>
 
