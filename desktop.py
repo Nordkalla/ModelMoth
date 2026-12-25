@@ -467,18 +467,27 @@ class ModelMoth(QMainWindow):
         moth = QSvgWidget(str(moth_path))
         moth.setFixedSize(34, 34)
 
-        brand_row.addWidget(moth)
+
+        self.mascot = QSvgWidget(str(
+            Path(__file__).resolve().parent
+            / "assets/modelmoth-mascot.svg"
+        ))
+        self.mascot.setFixedSize(46, 46)
+        self.mascot.setToolTip("Your little librarian.")
+        brand_row.addWidget(self.mascot)
         brand_row.addWidget(brand)
         brand_row.addStretch()
 
         left.addLayout(brand_row)
 
-        self.setWindowIcon(QIcon(str(moth_path)))
+        self.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "assets/modelmoth-mascot.svg")))
 
 
         subtitle = QLabel("An illuminated library of latent magic.")
         subtitle.setObjectName("subtitle")
         left.addWidget(subtitle)
+
+
 
         # MODELMOTH SIDEBAR SETTINGS
         from PySide6.QtWidgets import QPushButton
