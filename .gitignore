@@ -48,3 +48,6 @@ settings.local.json
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Project license
+!/LICENSE

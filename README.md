@@ -1,5 +1,7 @@
 # 🌿 LoRALoom
 
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm%20Noncommercial-7C946B.svg)](LICENSE)
+
 *A little library of latent magic.*
 
 LoRALoom is a local-first desktop application for organising,
@@ -130,9 +132,14 @@ licensing and distribution terms.
 
 ## License
 
-The LoRALoom application source code is licensed under the MIT License.
-Third-party models, artwork and dependencies retain their own licenses.
+LoRALoom is source-available under the
+[PolyForm Noncommercial License 1.0.0](LICENSE).
 
----
+Personal and other permitted noncommercial use, modification,
+and redistribution are welcome, subject to the license terms.
 
-Made for collectors of little pieces of latent magic. 🌿
+Commercial use is not granted under this license.
+For separate commercial licensing permission, contact Nordkalla.
+
+Third-party dependencies, models and artwork retain their
+respective licenses.
