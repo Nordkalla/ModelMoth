@@ -1,8 +1,15 @@
-# 🦋 ModelMoth
+<p align="center">
+  <img src="assets/modelmoth-mascot.svg" width="160" alt="ModelMoth mascot">
+</p>
+
+<h1 align="center">ModelMoth</h1>
+
+<p align="center"><i>An illuminated library of latent magic.</i></p>
+
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm%20Noncommercial-7C946B.svg)](LICENSE)
 
-*A little library of latent magic.*
+
 
 ModelMoth is a local-first desktop application for organising,
 discovering, documenting and sharing generative models used in ComfyUI.
