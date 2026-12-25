@@ -156,6 +156,10 @@ class GalleryWidget(QWidget):
         ):
             detail_layout.addWidget(button)
 
+        cover_button = QPushButton("Set as gallery cover")
+        cover_button.clicked.connect(self.set_library_cover)
+        detail_layout.addWidget(cover_button)
+
         splitter.addWidget(details)
         splitter.setSizes([650, 300])
         splitter.setStretchFactor(0, 1)
@@ -256,6 +260,61 @@ class GalleryWidget(QWidget):
             "gallery/details_visible", visible
         )
 
+
+    def supports_remote_gallery(self):
+        if not self.entry:
+            return False
+
+        import hf_gallery
+
+        if hf_gallery.repository(self.entry):
+            return True
+
+        return (
+            self.entry.get("provider", "civitai") == "civitai"
+            and int(self.entry["model_id"]) > 0
+            and int(self.entry["version_id"]) > 0
+        )
+
+
+    def update_provider_controls(self):
+        import hf_gallery
+
+        supported = self.supports_remote_gallery()
+        idle = self.thread is None
+
+        hf = bool(
+            self.entry
+            and hf_gallery.repository(self.entry)
+        )
+
+        self.refresh_button.setEnabled(supported and idle)
+        self.community_button.setEnabled(
+            supported and idle and not hf
+        )
+        self.community_button.setVisible(not hf)
+
+        self.refresh_button.setText(
+            "Refresh model-card images"
+            if hf else "Refresh creator gallery"
+        )
+
+        record = self.current()
+        meta = (record or {}).get("meta") or {}
+
+        self.copy_prompt.setEnabled(
+            bool(meta.get("prompt"))
+        )
+        self.copy_settings.setEnabled(bool(meta))
+        self.star.setEnabled(bool(record) and idle)
+        self.fullsize.setEnabled(bool(record) and idle)
+
+        if self.entry and not supported:
+            self.status.setText(
+                "No supported remote gallery is associated "
+                "with this model."
+            )
+
     def set_entry(self, entry):
         self.entry = entry
 
@@ -273,6 +332,7 @@ class GalleryWidget(QWidget):
 
         self.loaded_version = version_id
         self.render()
+        self.update_provider_controls()
 
 
     def run_job(self, function, callback):
@@ -336,37 +396,58 @@ class GalleryWidget(QWidget):
         if thread:
             thread.deleteLater()
 
-        self.refresh_button.setEnabled(True)
-        self.community_button.setEnabled(True)
-        self.fullsize.setEnabled(True)
+        self.update_provider_controls()
+        self.fullsize.setEnabled(bool(self.records))
+
 
     def refresh(self, community=False):
-        if not self.entry:
+        import hf_gallery
+
+        if self.thread is not None:
             return
 
-        model_id = self.entry["model_id"]
-        version_id = self.entry["version_id"]
+        if not self.supports_remote_gallery():
+            self.update_provider_controls()
+            return
+
+        entry = dict(self.entry)
+        model_id = entry["model_id"]
+        version_id = entry["version_id"]
+
+        hf = bool(hf_gallery.repository(entry))
+
+        if hf and community:
+            return
+
+        provider = "Hugging Face" if hf else "Civitai"
 
         self.status.setText(
-            "Gathering illustrations from Civitai…"
+            "Gathering illustrations from " + provider + "..."
         )
 
         def complete(records):
             if (
                 self.entry
+                and self.entry["model_id"] == model_id
                 and self.entry["version_id"] == version_id
             ):
                 self.records = records
                 self.render()
 
-        self.run_job(
-            lambda: gallery.refresh(
-                model_id,
-                version_id,
-                community
-            ),
-            complete
-        )
+                if hf and not records:
+                    self.status.setText(
+                        "No supported illustrations were "
+                        "found in this model card."
+                    )
+
+        if hf:
+            job = lambda: hf_gallery.refresh(entry)
+        else:
+            job = lambda: gallery.refresh(
+                model_id, version_id, community
+            )
+
+        self.run_job(job, complete)
 
     def render(self, *_):
         self.images.clear()
@@ -431,6 +512,8 @@ class GalleryWidget(QWidget):
         if self.images.count():
             self.images.setCurrentRow(0)
 
+        self.update_provider_controls()
+
     def current(self):
         item = self.images.currentItem()
 
@@ -449,6 +532,7 @@ class GalleryWidget(QWidget):
 
     def show_details(self, *_):
         record = self.current()
+        self.update_provider_controls()
 
         if not record:
             self.metadata.clear()
@@ -571,6 +655,18 @@ class GalleryWidget(QWidget):
         )
 
         self.render()
+
+    def set_library_cover(self):
+        record = self.current()
+
+        if not record or not self.entry or self.thread is not None:
+            return
+
+        import lora_gallery
+
+        lora_gallery.set_cover(self.entry, record["key"])
+        self.records = lora_gallery.records(self.entry)
+        self.status.setText("Library cover updated.")
 
     def open_original(self):
         record = self.current()

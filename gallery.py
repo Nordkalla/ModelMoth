@@ -50,10 +50,12 @@ def image_key(url):
 
 
 def allowed_url(url):
+    from hf_gallery import image_host
+
     parsed = urlparse(url)
     host = parsed.hostname or ""
 
-    return (
+    return image_host(url) or (
         parsed.scheme == "https"
         and (
             host == "civitai.com"
@@ -101,7 +103,7 @@ def download(url):
                 "Content-Type", ""
             ).lower()
 
-            if not content_type.startswith("image/"):
+            if not (content_type.startswith("image/") or content_type.startswith("application/octet-stream")):
                 raise ValueError(
                     "Unexpected content type: " + content_type
                 )
@@ -226,6 +228,8 @@ def refresh(model_id, version_id, community=False):
                 record["favourite"] = previous.get(
                     "favourite", False
                 )
+
+                record["cover"] = previous.get("cover", False)
 
                 if previous.get("source") == "Creator":
                     record["source"] = "Creator"

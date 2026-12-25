@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+<rect width="240" height="280" rx="12" fill="#f1efe2"/>
+<rect x="12" y="12" width="216" height="256" rx="100" fill="none" stroke="#a6b59a" stroke-width="1.5"/>
+<ellipse cx="120" cy="235" rx="76" ry="9" fill="#dce3ce"/>
+<g stroke="#6d8964" stroke-width="2" fill="none" stroke-linecap="round">
+<path d="M48 231 Q26 178 48 124 M192 231 Q214 178 192 124"/>
+<path d="M48 201 Q18 185 30 169 Q53 175 48 201 M48 180 Q72 154 67 145 Q42 151 48 180 M192 201 Q222 185 210 169 Q187 175 192 201 M192 180 Q168 154 173 145 Q198 151 192 180" fill="#a7bb91"/>
+</g>
+<g stroke="#657d59" stroke-width="1.5">
+<path d="M111 100 C52 30 33 97 77 129 Q49 158 107 151 L120 119Z" fill="#a8bf95"/>
+<path d="M129 100 C188 30 207 97 163 129 Q191 158 133 151 L120 119Z" fill="#a8bf95"/>
+<path d="M108 104 Q65 67 71 104 Q86 129 110 123 M132 104 Q175 67 169 104 Q154 129 130 123" fill="#dce6cc"/>
+<ellipse cx="120" cy="121" rx="7" ry="29" fill="#657d59"/>
+<path d="M117 95 Q108 76 99 79 M123 95 Q132 76 141 79" fill="none"/>
+</g>
+<g stroke="#9c8467" stroke-width="1.5">
+<path d="M100 195 Q106 215 99 233 L122 233 Q115 211 121 195Z" fill="#e6d4b6"/>
+<path d="M74 198 Q82 164 110 164 Q138 164 146 198 Q110 211 74 198Z" fill="#bd8f78"/>
+<path d="M153 215 L150 235 L165 235 L162 215Z" fill="#e6d4b6"/>
+<path d="M139 216 Q156 188 177 216 Q158 223 139 216Z" fill="#c7aa78"/>
+</g>
+<g fill="#f5ead7">
+<circle cx="99" cy="181" r="4"/><circle cx="123" cy="187" r="5"/>
+<circle cx="111" cy="173" r="3"/><circle cx="87" cy="192" r="3"/>
+</g>
+<g fill="#b8a575">
+<path d="M48 66 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z"/>
+<path d="M191 54 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z"/>
+<circle cx="120" cy="47" r="3"/>
+</g>
+<text x="120" y="255" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="#758568">Awaiting illustration</text>
+</svg>

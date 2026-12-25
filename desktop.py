@@ -141,9 +141,50 @@ def polish_dropdowns(window):
             window._popup_filters.append(polisher)
 
 
+
+# MODELMOTH RESPONSIVE HOVER
+
+from PySide6.QtCore import QEvent
+from PySide6.QtWidgets import (
+    QAbstractItemView, QProxyStyle, QStyle
+)
+
+
+class MothResponsiveStyle(QProxyStyle):
+
+    def styleHint(
+        self, hint, option=None,
+        widget=None, returnData=None
+    ):
+        if hint == QStyle.StyleHint.SH_ToolTip_WakeUpDelay:
+            return 150
+
+        if hint == QStyle.StyleHint.SH_ToolTip_FallAsleepDelay:
+            return 1500
+
+        return super().styleHint(
+            hint, option, widget, returnData
+        )
+
+
+class MothHoverFilter(QObject):
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Show:
+            if isinstance(obj, QAbstractItemView):
+                obj.setMouseTracking(True)
+                obj.viewport().setMouseTracking(True)
+                obj.viewport().setAttribute(
+                    Qt.WidgetAttribute.WA_Hover, True
+                )
+
+        return False
+
+
 class Worker(QObject):
     finished = Signal(object)
     failed = Signal(str)
+    progress_changed = Signal(object, object, str)
 
     def __init__(self, function):
         super().__init__()
@@ -152,7 +193,12 @@ class Worker(QObject):
     @Slot()
     def run(self):
         try:
-            self.finished.emit(self.function())
+            from moth_progress import reporting
+
+            with reporting(self.progress_changed.emit):
+                result = self.function()
+
+            self.finished.emit(result)
         except Exception:
             self.failed.emit(traceback.format_exc())
 
@@ -210,9 +256,51 @@ class ModelMoth(QMainWindow):
         self.first_load = True
 
         self.make_interface()
+
+
         polish_dropdowns(self)
         self.make_menus()
+
+        from PySide6.QtGui import QAction, QKeySequence
+
+        self.settings_action = QAction("Settings…", self)
+        self.settings_action.setMenuRole(
+            QAction.MenuRole.PreferencesRole
+        )
+        self.settings_action.setShortcut(
+            QKeySequence("Ctrl+,")
+        )
+        self.settings_action.triggered.connect(
+            self._open_moth_settings
+        )
+
+        self.addAction(self.settings_action)
+
+        for menu_action in self.menuBar().actions():
+            menu = menu_action.menu()
+
+            if menu and "library" in menu.title().lower():
+                menu.addSeparator()
+                menu.addAction(self.settings_action)
+                break
+
         self.reload()
+
+        # MODELMOTH BACKGROUND AUDITS
+
+        from PySide6.QtCore import QTimer
+
+        self.background_audit_timer = QTimer(self)
+        self.background_audit_timer.setInterval(30 * 60 * 1000)
+        self.background_audit_timer.timeout.connect(
+            self.background_audit
+        )
+
+        self.background_audit_rows = []
+
+        if self.auto_audit_action.isChecked():
+            self.background_audit_timer.start()
+            QTimer.singleShot(5000, self.background_audit)
 
         # CARD WORKSHOP INTEGRATION
         from PySide6.QtCore import QTimer
@@ -220,6 +308,12 @@ class ModelMoth(QMainWindow):
         QTimer.singleShot(
             0, lambda: card_workshop.install(self)
         )
+
+        from PySide6.QtCore import QSettings, QTimer
+        if QSettings().value(
+            "library/gallery_view", False, type=bool
+        ):
+            QTimer.singleShot(0, self.open_lora_gallery)
 
     def button(self, text, callback, primary=False):
         button = QPushButton(text)
@@ -247,6 +341,86 @@ class ModelMoth(QMainWindow):
 
     def make_menus(self):
         library = self.menuBar().addMenu("Library")
+
+        from moth_agent_gui import open_reference
+
+        tools = self.menuBar().addMenu("Tools")
+        from download_workshop import open_hf_builder
+
+        hf_builder = QAction(
+            "Hugging Face Command Builder…", self
+        )
+        hf_builder.triggered.connect(
+            lambda: open_hf_builder(self)
+        )
+        tools.addAction(hf_builder)
+
+        agent_action = QAction("AI Agent Commands…", self)
+        agent_action.triggered.connect(
+            lambda: open_reference(self)
+        )
+        tools.addAction(agent_action)
+
+        repair_action = QAction(
+            "Audit & Repair Library…", self
+        )
+        repair_action.triggered.connect(
+            self.audit_library
+        )
+        library.addAction(repair_action)
+
+        full_audit_action = QAction(
+            "Full Library Audit…", self
+        )
+
+        full_audit_action.triggered.connect(
+            lambda: self.audit_library(full=True)
+        )
+
+        library.addAction(full_audit_action)
+
+        import moth_settings
+
+        self.auto_audit_action = QAction(
+            "Automatic library audits", self
+        )
+
+        self.auto_audit_action.setCheckable(True)
+        self.auto_audit_action.setChecked(
+            moth_settings.load().get("auto_audit", True)
+        )
+
+        self.auto_audit_action.toggled.connect(
+            self.toggle_auto_audit
+        )
+
+        library.addAction(self.auto_audit_action)
+
+        identity_action = QAction("Assign Model Identity…", self)
+        identity_action.setShortcut("Ctrl+Shift+I")
+        identity_action.triggered.connect(self.edit_model_identity)
+        library.addAction(identity_action)
+
+        from cache_management import manage
+
+        cache_menu = library.addMenu("Cache Management")
+
+        for label, kind in [
+            ("Cache statistics…", "statistics"),
+            ("Clear metadata cache…", "metadata"),
+            ("Clear classification cache…", "classifications"),
+            ("Clear installed-model cache…", "inventory"),
+            ("Clear file hash cache…", "hashes"),
+            ("Clear all Gather Downloads caches…", "all"),
+        ]:
+            action = QAction(label, self)
+            action.triggered.connect(
+                lambda checked=False, k=kind: manage(self, k)
+            )
+            cache_menu.addAction(action)
+
+        library.addSeparator()
+
 
         for title, shortcut, callback in [
             ("Import models", "Ctrl+I", self.import_models),
@@ -305,6 +479,60 @@ class ModelMoth(QMainWindow):
         subtitle = QLabel("An illuminated library of latent magic.")
         subtitle.setObjectName("subtitle")
         left.addWidget(subtitle)
+
+        # MODELMOTH SIDEBAR SETTINGS
+        from PySide6.QtWidgets import QPushButton
+        import settings_gui
+
+        def open_moth_settings():
+            dialog = settings_gui.SettingsDialog(self)
+
+            if dialog.exec():
+                self.statusBar().showMessage(
+                    "Settings saved. Rescan to update "
+                    "installed model locations."
+                )
+
+        self._open_moth_settings = open_moth_settings
+
+        self.settings_button = QPushButton("Settings")
+        self.settings_button.setObjectName("mothSettings")
+        self.settings_button.setToolTip(
+            "Configure ComfyUI paths, model destinations "
+            "and installation preferences."
+        )
+        self.settings_button.clicked.connect(
+            open_moth_settings
+        )
+
+        import qtawesome as qta
+
+        self.settings_button.setIcon(
+            qta.icon("fa5s.cog", color="#50764b")
+        )
+
+        self.settings_button.setStyleSheet("""
+            QPushButton#mothSettings {
+                text-align: left;
+                padding: 7px 10px;
+                background: transparent;
+                border: none;
+                border-radius: 6px;
+                color: #34523a;
+            }
+
+            QPushButton#mothSettings:hover {
+                background: #d3e1cb;
+            }
+        """)
+
+        from PySide6.QtCore import QTimer
+
+        QTimer.singleShot(
+            0,
+            lambda: left.addWidget(self.settings_button)
+        )
+
 
         self.tools_section = CollapsibleSection(
             "Tools", "tools", True
@@ -371,6 +599,16 @@ class ModelMoth(QMainWindow):
         )
         left.addWidget(self.favourites_button)
 
+        self.lora_gallery_button = QPushButton("LoRA Gallery")
+        self.lora_gallery_button.setObjectName("sidebarAction")
+        self.lora_gallery_button.setIcon(
+            qta.icon("fa5s.th-large", color="#50764b")
+        )
+        self.lora_gallery_button.clicked.connect(
+            self.open_lora_gallery
+        )
+        left.addWidget(self.lora_gallery_button)
+
 
 
         self.search = QLineEdit()
@@ -382,7 +620,7 @@ class ModelMoth(QMainWindow):
             "Filters", "filters", False
         )
 
-        self.filters_section.body.addWidget(QLabel("Base model family"))
+        self.filters_section.body.addWidget(QLabel("Architecture / model family"))
         self.base = QComboBox()
         self.base.currentIndexChanged.connect(self.render_tree)
         self.filters_section.body.addWidget(self.base)
@@ -407,7 +645,7 @@ class ModelMoth(QMainWindow):
         self.sort.currentIndexChanged.connect(self.render_tree)
         self.filters_section.body.addWidget(self.sort)
 
-        self.installed = QCheckBox("Matched local files only")
+        self.installed = QCheckBox("Hide uninstalled versions")
         self.installed.toggled.connect(self.render_tree)
         self.filters_section.body.addWidget(self.installed)
 
@@ -556,6 +794,11 @@ class ModelMoth(QMainWindow):
         self.model_actions = actions
         right.addWidget(self.favourites_page, 1)
 
+        from lora_gallery_gui import LoRAGallery
+        self.lora_gallery_page = LoRAGallery(self)
+        self.lora_gallery_page.hide()
+        right.addWidget(self.lora_gallery_page, 1)
+
         splitter.addWidget(inspector)
         splitter.setSizes([310, 1090])
         splitter.setStretchFactor(0, 0)
@@ -572,8 +815,87 @@ class ModelMoth(QMainWindow):
         self.export_button.setEnabled(False)
         self.statusBar().showMessage("Ready")
 
+        # MODELMOTH INSTALLED VISIBILITY
+        from PySide6.QtCore import QSettings as VisibilitySettings
+
+        visibility = self.installed
+        settings = VisibilitySettings()
+        visibility.blockSignals(True)
+        visibility.setChecked(
+            settings.value(
+                "library/hide_uninstalled", True, type=bool
+            )
+        )
+        visibility.blockSignals(False)
+
+        visibility.setToolTip(
+            "Hide versions without matched local model files."
+        )
+
+        visibility.toggled.connect(
+            lambda checked: VisibilitySettings().setValue(
+                "library/hide_uninstalled", checked
+            )
+        )
+
+        container = self.tree.parentWidget()
+        layout = container.layout()
+
+        if isinstance(layout, QVBoxLayout):
+            index = layout.indexOf(self.tree)
+            if index >= 0:
+                old_parent = visibility.parentWidget()
+                if old_parent and old_parent.layout():
+                    old_parent.layout().removeWidget(visibility)
+                layout.insertWidget(index, visibility)
+                visibility.show()
+
+
+
+    def open_lora_gallery(self):
+        self.close_favourites()
+
+        for widget in self.model_widgets:
+            if widget is not self.progress:
+                widget.hide()
+
+        for i in range(self.model_actions.count()):
+            widget = self.model_actions.itemAt(i).widget()
+            if widget:
+                widget.hide()
+
+        self.lora_gallery_page.reload()
+        self.lora_gallery_page.show()
+        self.lora_gallery_button.setStyleSheet(
+            "background: #cdddc4; font-weight: 600;"
+        )
+
+        from PySide6.QtCore import QSettings
+        QSettings().setValue("library/gallery_view", True)
+
+    def close_lora_gallery(self):
+        if self.lora_gallery_page.isHidden():
+            return
+
+        self.lora_gallery_page.hide()
+
+        for widget in self.model_widgets:
+            if widget is not self.progress:
+                widget.show()
+
+        for i in range(self.model_actions.count()):
+            widget = self.model_actions.itemAt(i).widget()
+            if widget:
+                widget.show()
+
+        self.progress.setVisible(self.thread is not None)
+        self.lora_gallery_button.setStyleSheet("")
+
+        from PySide6.QtCore import QSettings
+        QSettings().setValue("library/gallery_view", False)
 
     def open_favourites(self):
+        self.close_lora_gallery()
         self.favourites_page.reload()
 
         for widget in self.model_widgets:
@@ -673,23 +995,63 @@ class ModelMoth(QMainWindow):
         widget.blockSignals(False)
 
     def reload(self):
+        from model_families import classify_entry
+        from PySide6.QtCore import QSignalBlocker
+
+        previous_family = self.base.currentData()
         self.entries = loom.catalogue()
 
-        self.set_options(
-            self.base,
-            [e["family"] for e in self.entries],
-            "All families"
-        )
-        self.set_options(
-            self.exact_base,
-            [e["base_model"] for e in self.entries],
-            "All base models"
-        )
-        self.set_options(
-            self.kind,
-            [e["type"] for e in self.entries],
-            "All model types"
-        )
+        blockers = [
+            QSignalBlocker(widget)
+            for widget in (
+                self.base, self.exact_base, self.kind
+            )
+        ]
+
+        try:
+            self.set_options(
+                self.exact_base,
+                [e["base_model"] for e in self.entries],
+                "All base models"
+            )
+
+            self.set_options(
+                self.kind,
+                [e["type"] for e in self.entries],
+                "All model types"
+            )
+
+            families = {}
+
+            for entry in self.entries:
+                taxonomy = classify_entry(entry)
+                families.setdefault(
+                    taxonomy.architecture, set()
+                ).add(taxonomy.family)
+
+            self.base.clear()
+            self.base.addItem("All architectures", "")
+
+            for architecture in sorted(families):
+                self.base.addItem(
+                    architecture,
+                    "arch:" + architecture
+                )
+
+                for family in sorted(families[architecture]):
+                    if family != architecture:
+                        self.base.addItem(
+                            "    " + family,
+                            "family:" + architecture + "/" + family
+                        )
+
+            index = self.base.findData(previous_family)
+            self.base.setCurrentIndex(max(0, index))
+
+        finally:
+            for blocker in blockers:
+                blocker.unblock()
+
         self.render_tree()
 
     def filtered(self):
@@ -701,8 +1063,26 @@ class ModelMoth(QMainWindow):
         result = []
 
         for entry in self.entries:
-            if family and entry["family"] != family:
-                continue
+            if family:
+                from model_families import classify_entry
+
+                taxonomy = classify_entry(entry)
+
+                if family.startswith("arch:"):
+                    if taxonomy.architecture != family[5:]:
+                        continue
+
+                elif family.startswith("family:"):
+                    key = (
+                        taxonomy.architecture
+                        + "/" + taxonomy.family
+                    )
+
+                    if key != family[7:]:
+                        continue
+
+                elif entry["family"] != family:
+                    continue
             if exact and entry["base_model"] != exact:
                 continue
             if kind and entry["type"] != kind:
@@ -758,13 +1138,26 @@ class ModelMoth(QMainWindow):
 
         self.tree.blockSignals(True)
         self.tree.clear()
-        self.tree.setIndentation(10)
+        self.tree.setIndentation(9)
 
         filtered = self.filtered()
+        # MODELMOTH ARCHITECTURE TAXONOMY
+        from model_families import classify
+
         groups = {}
+        architecture_families = {}
+        architecture_models = {}
 
         for entry in filtered:
-            family = entry["family"]
+            from model_families import classify_entry
+
+            taxonomy = classify_entry(entry)
+            architecture = taxonomy.architecture
+            family = taxonomy.family
+
+            if architecture == "Unknown":
+                family = entry.get("family") or "Unknown"
+
             model_id = entry["model_id"]
 
             kind = str(entry.get("type") or "Unclassified")
@@ -781,14 +1174,25 @@ class ModelMoth(QMainWindow):
                 "controlnet": "ControlNet",
                 "upscaler": "Upscalers",
             }.get(kind.casefold(), kind)
-            groups.setdefault((kind, family), {})
-            groups[(kind, family)].setdefault(model_id, [])
-            groups[(kind, family)][model_id].append(entry)
+            key = (kind, architecture, family)
+
+            groups.setdefault(key, {})
+            groups[key].setdefault(model_id, [])
+            groups[key][model_id].append(entry)
+
+            architecture_families.setdefault(
+                (kind, architecture), set()
+            ).add(family)
+
+            architecture_models.setdefault(
+                (kind, architecture), set()
+            ).add(model_id)
 
         selected_item = None
         first_item = None
 
         type_nodes = {}
+        architecture_nodes = {}
 
         order = {
             "LoRAs": 0,
@@ -798,12 +1202,13 @@ class ModelMoth(QMainWindow):
             "Text encoders": 4,
         }
 
-        for (kind, family), models in sorted(
+        for (kind, architecture, family), models in sorted(
             groups.items(),
             key=lambda pair: (
                 order.get(pair[0][0], 99),
                 pair[0][0].casefold(),
-                pair[0][1].casefold()
+                pair[0][1].casefold(),
+                pair[0][2].casefold()
             )
         ):
             if kind not in type_nodes:
@@ -825,18 +1230,82 @@ class ModelMoth(QMainWindow):
                     )
                 )
                 type_nodes[kind] = category
-            family_key = f"family:{kind}:{family}"
+            arch_id = (kind, architecture)
+            arch_key = f"architecture:{kind}:{architecture}"
 
-            parent = QTreeWidgetItem(
-                type_nodes[kind],
-                [f"{family}  ·  {len(models)} models"]
+            family_key = (
+                f"family:{kind}:{architecture}:{family}"
             )
 
-            parent.setData(0, role + 1, family_key)
+            legacy_key = f"family:{kind}:{family}"
 
             font = QFont()
             font.setBold(True)
-            parent.setFont(0, font)
+
+            families = architecture_families[arch_id]
+
+            # Avoid extra nesting for a single family.
+            compact = len(families) == 1
+
+            if compact:
+                label = architecture
+
+                if family != architecture:
+                    label += " / " + family
+
+                count = len(models)
+
+                parent = QTreeWidgetItem(
+                    type_nodes[kind],
+                    [f"{label} · {count}"]
+                )
+
+                parent.setData(0, role + 1, family_key)
+                parent.setFont(0, font)
+                parent.setToolTip(0, label)
+
+            else:
+                if arch_id not in architecture_nodes:
+                    count = len(architecture_models[arch_id])
+
+                    arch_node = QTreeWidgetItem(
+                        type_nodes[kind],
+                        [f"{architecture} · {count}"]
+                    )
+
+                    arch_node.setData(
+                        0, role + 1, arch_key
+                    )
+
+                    arch_node.setFont(0, font)
+                    arch_node.setToolTip(
+                        0,
+                        architecture
+                        + " architecture; individual family "
+                        + "compatibility may vary."
+                    )
+
+                    arch_node.setExpanded(
+                        self.first_load
+                        or arch_key in expanded
+                        or bool(self.search.text())
+                        or bool(self.base.currentData())
+                        or bool(self.exact_base.currentData())
+                    )
+
+                    architecture_nodes[arch_id] = arch_node
+
+                parent = QTreeWidgetItem(
+                    architecture_nodes[arch_id],
+                    [f"{family} · {len(models)}"]
+                )
+
+                parent.setData(0, role + 1, family_key)
+                parent.setFont(0, font)
+
+                parent.setToolTip(
+                    0, architecture + " / " + family
+                )
 
             for model_id, versions in models.items():
 
@@ -942,6 +1411,8 @@ class ModelMoth(QMainWindow):
             parent.setExpanded(
                 self.first_load
                 or family_key in expanded
+                or legacy_key in expanded
+                or arch_key in expanded
                 or bool(self.search.text())
                 or bool(self.base.currentData())
                 or bool(self.exact_base.currentData())
@@ -958,6 +1429,12 @@ class ModelMoth(QMainWindow):
         selected_item = selected_item or first_item
 
         if selected_item:
+            ancestor = selected_item.parent()
+
+            while ancestor is not None:
+                ancestor.setExpanded(True)
+                ancestor = ancestor.parent()
+
             self.tree.setCurrentItem(selected_item)
 
         self.tree.blockSignals(False)
@@ -1005,11 +1482,77 @@ class ModelMoth(QMainWindow):
         if entry is None:
             return
 
+        if hasattr(self, "lora_gallery_page"):
+            self.close_lora_gallery()
+
         self.current = entry
         self.copy_button.setEnabled(True)
         self.export_button.setEnabled(True)
 
         self.heading.setText(entry["name"])
+
+        # MODELMOTH IDENTITY BUTTON
+        if not hasattr(self, "identity_button"):
+            from PySide6.QtWidgets import (
+                QPushButton, QHBoxLayout
+            )
+
+            for button in self.findChildren(QPushButton):
+                label = button.text().replace("&", "").strip()
+
+                if label.lower() != "card workshop":
+                    continue
+
+                parent = button.parentWidget()
+
+                if parent is None:
+                    continue
+
+                root_layout = parent.layout()
+
+                def find_button_layout(layout):
+                    if layout is None:
+                        return None
+
+                    for i in range(layout.count()):
+                        item = layout.itemAt(i)
+
+                        if item.widget() is button:
+                            return layout
+
+                        nested = item.layout()
+
+                        if nested is not None:
+                            found = find_button_layout(nested)
+
+                            if found is not None:
+                                return found
+
+                    return None
+
+                layout = find_button_layout(root_layout)
+
+                if not isinstance(layout, QHBoxLayout):
+                    continue
+
+                self.identity_button = QPushButton(
+                    "Edit identity…", parent
+                )
+
+                self.identity_button.clicked.connect(
+                    self.edit_model_identity
+                )
+
+                layout.insertWidget(
+                    layout.indexOf(button),
+                    self.identity_button
+                )
+
+                break
+
+        if hasattr(self, "identity_button"):
+            self.identity_button.setEnabled(True)
+
         self.metadata.setText(
             f"{entry['version']}  ·  "
             f"{entry['base_model']}  ·  "
@@ -1018,6 +1561,18 @@ class ModelMoth(QMainWindow):
         )
 
         render_model(self, entry)
+
+        # MODELMOTH NATIVE COMPATIBILITY
+        from compatibility_dashboard import CompatibilityDashboard
+
+        if not hasattr(self, "compatibility_view"):
+            self.compatibility_view = CompatibilityDashboard(self)
+            self.tabs.addTab(
+                self.compatibility_view,
+                "Compatibility"
+            )
+
+        self.compatibility_view.set_entry(entry, self.entries)
 
         example_text = ["# Generation examples"]
 
@@ -1075,6 +1630,10 @@ class ModelMoth(QMainWindow):
         if self.busy():
             return
 
+        self.progress.setRange(0, 0)
+        self.progress.setFormat("%p%")
+        self.progress.setTextVisible(True)
+        self.progress.setMinimumHeight(19)
         self.progress.show()
         self.statusBar().showMessage(message)
 
@@ -1084,6 +1643,10 @@ class ModelMoth(QMainWindow):
         self.worker.moveToThread(self.thread)
 
         queued = Qt.ConnectionType.QueuedConnection
+
+        self.worker.progress_changed.connect(
+            self.update_job_progress, queued
+        )
 
         self.thread.started.connect(self.worker.run)
 
@@ -1105,6 +1668,31 @@ class ModelMoth(QMainWindow):
         )
 
         self.thread.start()
+
+    @Slot(object, object, str)
+    def update_job_progress(self, done, total, label):
+        if total <= 0:
+            self.progress.setRange(0, 0)
+            self.statusBar().showMessage(label)
+            return
+
+        fraction = max(0.0, min(1.0, done / total))
+
+        self.progress.setRange(0, 1000)
+        self.progress.setValue(round(fraction * 1000))
+        self.progress.setFormat(f"{fraction * 100:.1f}%")
+
+        if label.startswith(("Hashing ", "Copying ")):
+            detail = (
+                f"{done / 1073741824:.2f} / "
+                f"{total / 1073741824:.2f} GiB"
+            )
+        else:
+            detail = f"{done} / {total}"
+
+        self.statusBar().showMessage(
+            f"{label}  ·  {detail}"
+        )
 
     @Slot(object)
     def job_succeeded(self, result):
@@ -1150,7 +1738,14 @@ class ModelMoth(QMainWindow):
 
         def work():
             results = []
-            for url in urls:
+            from moth_progress import report, waiting
+
+            for index, url in enumerate(urls):
+                report(
+                    index, len(urls),
+                    "Retrieving model metadata",
+                    force=True,
+                )
                 try:
                     results.append(loom.import_model(url))
                 except Exception as exc:
@@ -1158,6 +1753,12 @@ class ModelMoth(QMainWindow):
                         "url": url,
                         "error": str(exc)
                     })
+            report(
+                len(urls), len(urls),
+                "Metadata requests processed",
+                force=True,
+            )
+            waiting("Exporting catalogue…")
             loom.export_library()
             return results
 
@@ -1183,6 +1784,181 @@ class ModelMoth(QMainWindow):
 
         self.run_job(
             "Gathering model metadata…", work, complete
+        )
+
+    def edit_model_identity(self):
+        from pathlib import Path
+        from PySide6.QtWidgets import QInputDialog
+        from identity_editor import IdentityEditor
+
+        entry = getattr(self, "current", None) or {}
+
+        files = []
+
+        for filename in (
+            entry.get("primary_local_files")
+            or entry.get("local_files")
+            or []
+        ):
+            path = Path(filename).expanduser()
+
+            if path.is_file():
+                resolved = str(path.resolve())
+
+                if resolved not in files:
+                    files.append(resolved)
+
+        selected = None
+
+        if len(files) == 1:
+            selected = files[0]
+
+        elif len(files) > 1:
+            selected, accepted = QInputDialog.getItem(
+                self,
+                "Choose model component",
+                "Select the file whose identity you want to edit:",
+                files,
+                0,
+                False,
+            )
+
+            if not accepted:
+                return
+
+        IdentityEditor(
+            self,
+            filename=selected
+        ).exec()
+
+        self.reload()
+
+
+
+    def toggle_auto_audit(self, enabled):
+        import moth_settings
+
+        settings = moth_settings.load()
+        settings["auto_audit"] = bool(enabled)
+        moth_settings.save(settings)
+
+        if hasattr(self, "background_audit_timer"):
+            if enabled:
+                self.background_audit_timer.start()
+                self.background_audit()
+            else:
+                self.background_audit_timer.stop()
+
+    def background_audit(self):
+        import library_repair
+        from PySide6.QtWidgets import QApplication
+
+        if not self.auto_audit_action.isChecked():
+            return
+
+        if self.thread is not None or self.busy():
+            return
+
+        if QApplication.activeModalWidget() is not None:
+            return
+
+        def work():
+            try:
+                return {
+                    "rows": library_repair.audit(full=False)
+                }
+            except Exception as exc:
+                return {"error": str(exc)}
+
+        self.run_job(
+            "Checking library health in background…",
+            work,
+            self.background_audit_complete
+        )
+
+    def background_audit_complete(self, result):
+        if result.get("error"):
+            self.statusBar().showMessage(
+                "Background audit unavailable: "
+                + result["error"]
+            )
+            return
+
+        rows = result["rows"]
+        self.background_audit_rows = rows
+
+        skipped = sum(
+            bool(row.get("audit_cached")) for row in rows
+        )
+
+        issues = sum(
+            row.get("status") != "Correct"
+            for row in rows
+        )
+
+        recheck = sum(
+            row.get("verification") == "Recheck"
+            for row in rows
+        )
+
+        inspected = len(rows) - skipped
+
+        message = (
+            f"Library health: {inspected} inspected, "
+            f"{skipped} verified/skipped, "
+            f"{issues} issues, {recheck} need reverification"
+        )
+
+        self.statusBar().showMessage(message)
+
+        self.auto_audit_action.setToolTip(message)
+
+    def audit_library(self, full=False):
+        import library_repair
+
+        self.run_job(
+            "Auditing installed models…",
+            lambda: library_repair.audit(full=full),
+            self.show_library_audit,
+        )
+
+    def show_library_audit(self, rows):
+        import library_repair
+        from PySide6.QtCore import QTimer
+
+        def review_when_ready():
+            if self.thread is not None:
+                QTimer.singleShot(
+                    100, review_when_ready
+                )
+                return
+
+            selected = library_repair.review_dialog(
+                self, rows
+            )
+
+            if not selected:
+                return
+
+            self.run_job(
+                "Repairing installed models…",
+                lambda: library_repair.repair(selected),
+                self.library_repair_complete,
+            )
+
+        QTimer.singleShot(100, review_when_ready)
+
+    def library_repair_complete(self, results):
+        from PySide6.QtWidgets import QMessageBox
+
+        QMessageBox.information(
+            self,
+            "Library repair results",
+            "\\n".join(results)
+        )
+
+        self.statusBar().showMessage(
+            "Library repair complete; reopen to refresh view"
         )
 
     def gather_downloads(self):
@@ -1229,11 +2005,8 @@ class ModelMoth(QMainWindow):
     def intake_complete(self, results):
         self.reload()
 
-        QMessageBox.information(
-            self,
-            "Downloads gathered",
-            chr(10).join(results)
-        )
+        from lora_gallery_gui import show_report
+        show_report(self, results, "Installation results")
 
         self.statusBar().showMessage(
             "Downloads intake complete"
@@ -1415,8 +2188,29 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setApplicationName("LoRALoom")
     app.setOrganizationName("Cottage Tools")
-    app.setStyle("Fusion")
-    app.setStyleSheet(STYLE)
+    app._moth_style = MothResponsiveStyle("Fusion")
+    app.setStyle(app._moth_style)
+
+    from loom_theme import install_botanical_theme
+    install_botanical_theme(app)
+
+
+    app._moth_hover = MothHoverFilter(app)
+    app.installEventFilter(app._moth_hover)
+    import moth_hover
+    moth_hover.install(app)
+    app.setStyleSheet(STYLE + """
+        QToolTip {
+            background-color: #faf9f1;
+            color: #34523a;
+            border: 1px solid #bdcdb5;
+            padding: 6px 9px;
+        }
+
+        QComboBox:hover {
+            border-color: #8ba681;
+        }
+    """)
 
     window = ModelMoth()
     # APPLY UI POLISH V3

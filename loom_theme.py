@@ -548,7 +548,7 @@ def render_model(window, entry):
         + e(tags or "None provided.")
         + "</p><p><a href='"
         + e(entry.get("url"))
-        + "'>Original Civitai listing</a></p>"
+        + "'>Original model listing</a></p>"
         + "<hr><h2>Creator description</h2>"
         + description
         + "<h2>Version notes</h2>"
@@ -561,3 +561,233 @@ def render_model(window, entry):
         + "<hr><h2>Version-specific instructions</h2>"
         + version
     )
+
+
+# MODELMOTH GLOBAL LIGHT THEME
+
+BOTANICAL_COLORS = {
+    "window": "#f8f6ef",
+    "surface": "#fffdf7",
+    "reading": "#fdfbf5",
+    "alternate": "#edf1e7",
+    "sidebar": "#e9ede3",
+    "text": "#39483a",
+    "muted": "#73806d",
+    "border": "#d6ddce",
+    "button": "#e9ede2",
+    "selection": "#cbdcc3",
+    "selected_text": "#30492f",
+    "accent": "#506e49",
+    "disabled": "#a4ada0",
+}
+
+
+def botanical_palette():
+    from PySide6.QtGui import QPalette, QColor
+
+    c = BOTANICAL_COLORS
+    palette = QPalette()
+    role = QPalette.ColorRole
+
+    colors = {
+        "Window": c["window"],
+        "WindowText": c["text"],
+        "Base": c["surface"],
+        "AlternateBase": c["alternate"],
+        "Text": c["text"],
+        "Button": c["button"],
+        "ButtonText": c["text"],
+        "BrightText": "#ffffff",
+        "Light": "#ffffff",
+        "Midlight": "#edf1e7",
+        "Mid": "#cbd7c2",
+        "Dark": "#a5b59b",
+        "Shadow": "#879780",
+        "Highlight": c["selection"],
+        "HighlightedText": c["selected_text"],
+        "Link": "#57794b",
+        "LinkVisited": "#78856e",
+        "ToolTipBase": c["surface"],
+        "ToolTipText": c["text"],
+        "PlaceholderText": "#899784",
+        "Accent": c["accent"],
+    }
+
+    for group in (
+        QPalette.ColorGroup.Active,
+        QPalette.ColorGroup.Inactive,
+        QPalette.ColorGroup.Disabled,
+    ):
+        for name, color in colors.items():
+            enum = getattr(role, name, None)
+
+            if enum is not None:
+                palette.setColor(
+                    group, enum, QColor(color)
+                )
+
+    disabled = QPalette.ColorGroup.Disabled
+
+    for name in (
+        "Text", "WindowText", "ButtonText",
+        "PlaceholderText", "HighlightedText",
+    ):
+        enum = getattr(role, name, None)
+
+        if enum is not None:
+            palette.setColor(
+                disabled, enum, QColor(c["disabled"])
+            )
+
+    palette.setColor(
+        disabled, role.Base, QColor("#f0f1eb")
+    )
+    palette.setColor(
+        disabled, role.Button, QColor("#eeefe9")
+    )
+
+    return palette
+
+
+GLOBAL_SURFACES = """
+QTableView, QTreeView, QListView {
+    background-color: #fffdf7;
+    alternate-background-color: #edf1e7;
+    color: #39483a;
+    selection-background-color: #cbdcc3;
+    selection-color: #30492f;
+    gridline-color: #d6ddce;
+}
+
+QTableView::item:selected,
+QTreeView::item:selected,
+QListView::item:selected {
+    background-color: #cbdcc3;
+    color: #30492f;
+}
+
+QTreeWidget, QListWidget {
+    background-color: transparent;
+}
+
+QHeaderView {
+    background-color: #e9ede3;
+    color: #52664c;
+}
+
+QHeaderView::section {
+    background-color: #e9ede3;
+    color: #52664c;
+    border: none;
+    border-bottom: 1px solid #d6ddce;
+    padding: 8px;
+}
+
+QTableCornerButton::section {
+    background-color: #e9ede3;
+    border: none;
+}
+
+QMenu {
+    background-color: #fffdf7;
+    color: #39483a;
+    border: 1px solid #d6ddce;
+    padding: 5px;
+}
+
+QMenu::item {
+    padding: 7px 24px;
+    background-color: transparent;
+}
+
+QMenu::item:selected {
+    background-color: #cbdcc3;
+    color: #30492f;
+}
+
+QMenu::item:disabled {
+    color: #a4ada0;
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: #d6ddce;
+    margin: 4px 8px;
+}
+
+QFileDialog, QMessageBox, QInputDialog {
+    background-color: #f8f6ef;
+    color: #39483a;
+}
+
+QFileDialog QTreeView,
+QFileDialog QListView,
+QFileDialog QTableView {
+    background-color: #fffdf7;
+    alternate-background-color: #edf1e7;
+    color: #39483a;
+    border: 1px solid #d6ddce;
+}
+
+QFileDialog QSplitter {
+    background-color: #f8f6ef;
+}
+
+QScrollArea {
+    background-color: #f8f6ef;
+    border: none;
+}
+
+QAbstractSpinBox, QPlainTextEdit,
+QDateEdit, QTimeEdit {
+    background-color: #fffdf7;
+    color: #39483a;
+    border: 1px solid #d6ddce;
+    border-radius: 6px;
+    padding: 6px;
+    selection-background-color: #cbdcc3;
+    selection-color: #30492f;
+}
+
+QGroupBox {
+    color: #39483a;
+    border: 1px solid #d6ddce;
+    border-radius: 7px;
+    margin-top: 12px;
+    padding-top: 10px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 5px;
+}
+"""
+
+
+def install_botanical_theme(app):
+    from PySide6.QtCore import Qt
+
+    # Qt versions supporting an explicit color scheme
+    # should never inherit the OS dark appearance.
+    hints = app.styleHints()
+    setter = getattr(hints, "setColorScheme", None)
+    schemes = getattr(Qt, "ColorScheme", None)
+
+    if setter is not None and schemes is not None:
+        setter(schemes.Light)
+
+    # Keep file dialogs inside our controlled Qt theme.
+    attribute = getattr(
+        Qt.ApplicationAttribute,
+        "AA_DontUseNativeDialogs",
+        None,
+    )
+
+    if attribute is not None:
+        app.setAttribute(attribute, True)
+
+    app.setPalette(botanical_palette())
+
+
+STYLE += GLOBAL_SURFACES

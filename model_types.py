@@ -184,6 +184,8 @@ def scan_categories():
     result = {}
 
     for spec in MODEL_TYPES.values():
+        if not spec.get("category"):
+            continue
         result.setdefault(
             spec["category"], set()
         ).update(spec["extensions"])
@@ -264,6 +266,40 @@ for _kind, _label, _category, _loader in [
     }
 
     for _alias in (_kind, _label, _category):
+        ALIASES[
+            "".join(
+                c for c in _alias.lower()
+                if c.isalnum()
+            )
+        ] = _kind
+
+
+# MODELMOTH SPECIALIZED ARCHITECTURES
+
+for _kind, _label, _category in [
+    ("segmentation", "Segmentation", None),
+    ("depth_estimation", "Depth estimation", None),
+    ("pose_estimation", "Pose estimation", None),
+    ("audio_generation", "Audio generation", None),
+    ("video_generation", "Video generation", None),
+    ("geometry_generation", "3D generation", None),
+    ("language_model", "Language model", None),
+    ("restoration", "Image restoration", None),
+    ("custom", "Custom model", None),
+]:
+    MODEL_TYPES.setdefault(_kind, {
+        "label": _label,
+        "category": _category,
+        "loader": None,
+        "extensions": {
+            ".safetensors", ".gguf", ".onnx",
+            ".pt", ".pth", ".bin", ".sft"
+        },
+        "modifies_clip": False,
+        "manual_destination": True,
+    })
+
+    for _alias in (_kind, _label):
         ALIASES[
             "".join(
                 c for c in _alias.lower()

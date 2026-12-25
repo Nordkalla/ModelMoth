@@ -52,6 +52,9 @@ def identity(con, provider, key):
 
 
 def file_kind(filename, record):
+    if record.get("provider") == "local":
+        return record.get("kind")
+
     parts = Path(filename).parts
 
     for kind, spec in model_types.MODEL_TYPES.items():
@@ -81,6 +84,10 @@ def file_kind(filename, record):
 
 
 def base_family(record):
+    # Preserve explicit family assignments for local models.
+    if record.get("provider") == "local":
+        return record.get("base_model") or "Unknown"
+
     hints = " ".join([
         str(record.get("name") or ""),
         str(record.get("base_model") or ""),
@@ -307,3 +314,13 @@ def enrich(entries):
         )
 
     return entries
+
+
+# MODELMOTH LOCAL COMPONENT ENRICHMENT
+
+_provider_enrich = enrich
+
+
+def enrich(entries):
+    from local_inventory import enrich_components
+    return enrich_components(_provider_enrich(entries))

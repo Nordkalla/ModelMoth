@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "architectures": [
+    {
+      "id": "birefnet",
+      "label": "BiRefNet",
+      "kind": "background_removal",
+      "family": "BiRefNet",
+      "required": [
+        "^bb\\.layers\\.\\d+\\.blocks\\.",
+        "^decoder\\.decoder_block\\d+\\.",
+        "^decoder\\.gdt_convs_\\d+\\.",
+        "^squeeze_module\\."
+      ],
+      "source": "Inspected BiRefNet tensor header"
+    },
+    {
+      "id": "ip_adapter",
+      "label": "IP-Adapter",
+      "kind": "ipadapter",
+      "required": [
+        "^image_proj\\.",
+        "^ip_adapter\\.\\d+\\.to_k_ip\\.weight$",
+        "^ip_adapter\\.\\d+\\.to_v_ip\\.weight$"
+      ],
+      "source": "Inspected IP-Adapter Plus tensor header"
+    },
+    {
+      "id": "z_image",
+      "label": "Z-Image",
+      "kind": "diffusion_model",
+      "family": "Z-Image",
+      "required": [
+        "^context_refiner\\.",
+        "^noise_refiner\\.",
+        "^cap_embedder\\."
+      ],
+      "source": "Inspected Z-Image tensor header"
+    }
+  ]
+}

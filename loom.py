@@ -98,6 +98,9 @@ def import_model(url):
     }
 
 
+from functools import lru_cache
+
+@lru_cache(maxsize=2048)
 def clean_html(value):
     return BeautifulSoup(
         value or "", "html.parser"
@@ -572,7 +575,14 @@ def discover_local_models(progress=None, retry=False):
                 datetime.now(timezone.utc).isoformat()
             ))
 
+    from moth_progress import report as emit_progress, waiting
+
     for index, file in enumerate(files, 1):
+        emit_progress(
+            index - 1, len(files),
+            "Discovering model metadata",
+            force=True,
+        )
         digest = (file["sha256"] or "").lower()
         filename = Path(file["path"]).name
 
@@ -661,6 +671,7 @@ def discover_local_models(progress=None, retry=False):
 
         time.sleep(0.35)
 
+    waiting("Exporting discovery results…")
     export_library()
 
     return report
@@ -833,3 +844,18 @@ def refresh_catalogued_model(mid):
 
     return import_model(source)
 
+
+
+# MODELMOTH CATALOGUE CONFIGURATION SNAPSHOT
+
+from functools import wraps
+
+_catalogue_without_snapshot = catalogue
+
+
+@wraps(_catalogue_without_snapshot)
+def catalogue(*args, **kwargs):
+    import local_inventory
+
+    with local_inventory.configuration_snapshot():
+        return _catalogue_without_snapshot(*args, **kwargs)

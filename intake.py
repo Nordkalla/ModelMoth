@@ -118,44 +118,61 @@ def model_paths():
 
 def hash_file(path, cache):
     path = Path(path)
-    before = path.stat()
     key = str(path.resolve())
 
-    signature = [
-        before.st_size,
-        before.st_mtime_ns,
-        before.st_ctime_ns
-    ]
+    def identity(stat):
+        return [
+            stat.st_dev, stat.st_ino, stat.st_size,
+            stat.st_mtime_ns, stat.st_ctime_ns
+        ]
 
-    previous = cache.get(key)
+    before = identity(path.stat())
+    previous = cache.get(key, {})
+    digest = previous.get("sha256", "")
 
-    if previous and previous["signature"] == signature:
-        return previous["sha256"]
+    valid = (
+        isinstance(digest, str)
+        and len(digest) == 64
+        and all(c in "0123456789abcdefABCDEF" for c in digest)
+    )
+
+    if valid and previous.get("signature") == before[2:]:
+        if previous.get("file_identity") in (None, before):
+            previous["file_identity"] = before
+            return digest.lower()
+
+    from moth_progress import hashing
 
     digest = hashlib.sha256()
+    processed = 0
+    hashing(path, 0, before[2], force=True)
 
     with path.open("rb") as handle:
+        if identity(os.fstat(handle.fileno())) != before:
+            raise RuntimeError("File changed before hashing")
+
         for chunk in iter(
             lambda: handle.read(8 * 1024 * 1024), b""
         ):
             digest.update(chunk)
+            processed += len(chunk)
+            hashing(path, processed, before[2])
 
-    after = path.stat()
+        if identity(os.fstat(handle.fileno())) != before:
+            raise RuntimeError("File changed while hashing")
 
-    if (
-        before.st_size != after.st_size
-        or before.st_mtime_ns != after.st_mtime_ns
-        or before.st_ctime_ns != after.st_ctime_ns
-    ):
+    if identity(path.stat()) != before:
         raise RuntimeError("File changed while hashing")
 
     value = digest.hexdigest()
 
     cache[key] = {
-        "signature": signature,
+        "signature": before[2:],
+        "file_identity": before,
         "sha256": value
     }
 
+    save_cache(cache)
     return value
 
 
@@ -167,9 +184,26 @@ def load_cache():
 
 
 def save_cache(cache):
-    temp = HASH_CACHE.with_suffix(".tmp")
-    temp.write_text(json.dumps(cache, indent=2))
-    temp.replace(HASH_CACHE)
+    import tempfile
+
+    HASH_CACHE.parent.mkdir(parents=True, exist_ok=True)
+
+    fd, name = tempfile.mkstemp(
+        prefix=".intake-cache-",
+        dir=HASH_CACHE.parent
+    )
+
+    temporary = Path(name)
+
+    try:
+        with os.fdopen(fd, "w") as handle:
+            json.dump(cache, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        temporary.replace(HASH_CACHE)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def inspect_header(path):
@@ -577,3 +611,38 @@ def install(rows):
     loom.export_library()
 
     return results
+
+
+# MODELMOTH UNIVERSAL INSTALLER
+
+def preview():
+    import installer
+    return installer.preview()
+
+
+def install(rows):
+    import installer
+    return installer.install(rows)
+
+
+# MODELMOTH PERSISTENT SETTINGS
+
+_native_model_paths = model_paths
+_native_configuration = configuration
+
+
+def configuration():
+    import moth_settings
+
+    config = moth_settings.load().get("config")
+
+    if config:
+        return moth_settings.expand(config)
+
+    return _native_configuration()
+
+
+def model_paths():
+    import moth_settings
+
+    return moth_settings.resolve(_native_model_paths)

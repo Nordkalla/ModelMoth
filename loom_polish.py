@@ -396,3 +396,39 @@ def apply(window):
 
     reading_button.clicked.connect(toggle_reading)
     update_reading()
+
+
+# MODELMOTH ROW HOVER
+
+POLISH += """
+QTreeWidget::item:hover:!selected,
+QListWidget::item:hover:!selected {
+    background-color: #e1eadb;
+}
+
+QTreeWidget::item:selected {
+    background-color: #c4d9bb;
+    color: #294a32;
+}
+
+QPushButton#sidebarAction:hover {
+    background-color: #d4e3cd;
+}
+"""
+
+
+# MODELMOTH HOVER CONTRAST V2
+POLISH += """
+QTreeWidget::item:hover:!selected {
+    background-color: #d6e6ce;
+}
+QTreeWidget::item:selected:hover {
+    background-color: #b4cfa8;
+}
+QPushButton#sidebarAction:hover {
+    background-color: #c9ddbf;
+}
+QTabBar::tab:hover:!selected {
+    background-color: #e0ead9;
+}
+"""

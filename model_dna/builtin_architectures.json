@@ -1,0 +1,977 @@
+{
+  "schema_version": 1,
+  "architectures": [
+    {
+      "id": "flux1",
+      "architecture": "FLUX.1",
+      "kind": "diffusion_model",
+      "family": "FLUX.1",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)img_in\\.weight$",
+          "shape": [
+            3072,
+            64
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)txt_in\\.weight$",
+          "shape": [
+            3072,
+            4096
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)double_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)single_blocks\\."
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)double_stream_modulation_img\\.lin\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)distilled_guidance_layer\\."
+        },
+        {
+          "pattern": "(?:^|\\.)nerf_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)model\\.diffusion_model\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Local FLUX.1 Dev fingerprint and ComfyUI"
+      }
+    },
+    {
+      "id": "flux2_klein_4b",
+      "architecture": "FLUX.2",
+      "kind": "diffusion_model",
+      "family": "Klein 4B",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)img_in\\.weight$",
+          "shape": [
+            3072,
+            128
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)txt_in\\.weight$",
+          "shape": [
+            3072,
+            7680
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)double_stream_modulation_img\\.lin\\.weight$",
+          "shape": [
+            18432,
+            3072
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)double_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)single_blocks\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Both local Klein 4B fingerprints"
+      }
+    },
+    {
+      "id": "flux2_other",
+      "architecture": "FLUX.2",
+      "kind": "diffusion_model",
+      "family": "FLUX.2",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)double_stream_modulation_img\\.lin\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)img_in\\.weight$",
+          "rank": 2
+        },
+        {
+          "pattern": "(?:^|\\.)double_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)single_blocks\\."
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)img_in\\.weight$",
+          "shape": [
+            3072,
+            128
+          ]
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "ComfyUI FLUX.2 discriminator"
+      }
+    },
+    {
+      "id": "chroma",
+      "architecture": "Chroma",
+      "kind": "diffusion_model",
+      "family": "Chroma",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)distilled_guidance_layer\\."
+        },
+        {
+          "pattern": "(?:^|\\.)double_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)single_blocks\\."
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)nerf_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)double_stream_modulation_img\\.lin\\.weight$"
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Upstream-derived structural candidate"
+      }
+    },
+    {
+      "id": "qwen_image",
+      "architecture": "Qwen Image",
+      "kind": "diffusion_model",
+      "family": "Qwen Image",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)img_in\\.weight$",
+          "shape": [
+            3072,
+            64
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)txt_in\\.weight$",
+          "shape": [
+            3072,
+            3584
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)transformer_blocks\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Local Qwen Image Edit 2511 fingerprint"
+      }
+    },
+    {
+      "id": "z_image",
+      "architecture": "Z-Image",
+      "kind": "diffusion_model",
+      "family": "Z-Image",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)context_refiner\\."
+        },
+        {
+          "pattern": "(?:^|\\.)noise_refiner\\."
+        },
+        {
+          "pattern": "(?:^|\\.)cap_embedder\\."
+        },
+        {
+          "pattern": "(?:^|\\.)x_embedder\\.weight$",
+          "shape": [
+            3840,
+            64
+          ]
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Local Z-Image Turbo fingerprint"
+      }
+    },
+    {
+      "id": "sd3_mmdit",
+      "architecture": "SD3",
+      "kind": "diffusion_model",
+      "family": "SD3",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)joint_blocks\\.0\\.context_block\\.attn\\.qkv\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)x_embedder\\.proj\\.weight$",
+          "rank": 4
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)first_stage_model\\."
+        },
+        {
+          "pattern": "(?:^|\\.)cond_stage_model\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "ComfyUI MMDiT detection"
+      }
+    },
+    {
+      "id": "auraflow",
+      "architecture": "AuraFlow",
+      "kind": "diffusion_model",
+      "family": "AuraFlow",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)double_layers\\.0\\.attn\\.w1q\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)double_layers\\."
+        },
+        {
+          "pattern": "(?:^|\\.)single_layers\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Upstream-derived structural candidate"
+      }
+    },
+    {
+      "id": "pixart",
+      "architecture": "PixArt",
+      "kind": "diffusion_model",
+      "family": "PixArt",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)adaln_single\\.emb\\.timestep_embedder\\.linear_1\\.bias$"
+        },
+        {
+          "pattern": "(?:^|\\.)pos_embed\\.proj\\.bias$"
+        },
+        {
+          "pattern": "(?:^|\\.)transformer_blocks\\."
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)video_patch_proj\\."
+        },
+        {
+          "pattern": "(?:^|\\.)audio_patch_proj\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Upstream-derived structural candidate"
+      }
+    },
+    {
+      "id": "sdxl_base_checkpoint",
+      "architecture": "SDXL",
+      "kind": "checkpoint",
+      "family": "SDXL Base architecture",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)model\\.diffusion_model\\."
+        },
+        {
+          "pattern": "(?:^|\\.)first_stage_model\\."
+        },
+        {
+          "pattern": "(?:^|\\.)conditioner\\.embedders\\.0\\.transformer\\.text_model\\.embeddings\\.token_embedding\\.weight$",
+          "shape": [
+            49408,
+            768
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)conditioner\\.embedders\\.1\\.model\\.token_embedding\\.weight$",
+          "shape": [
+            49408,
+            1280
+          ]
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Local SDXL Base checkpoint fingerprint"
+      }
+    },
+    {
+      "id": "sdxl_refiner_checkpoint",
+      "architecture": "SDXL",
+      "kind": "checkpoint",
+      "family": "SDXL Refiner architecture",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)model\\.diffusion_model\\."
+        },
+        {
+          "pattern": "(?:^|\\.)first_stage_model\\."
+        },
+        {
+          "pattern": "(?:^|\\.)conditioner\\.embedders\\.0\\.model\\.token_embedding\\.weight$",
+          "shape": [
+            49408,
+            1280
+          ]
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)conditioner\\.embedders\\.1\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Local SDXL Refiner checkpoint fingerprint"
+      }
+    },
+    {
+      "id": "hunyuan_video",
+      "architecture": "HunyuanVideo",
+      "kind": "diffusion_model",
+      "family": "HunyuanVideo",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)txt_in\\.individual_token_refiner\\.blocks\\.0\\.norm1\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)double_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)img_in\\.weight$"
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Upstream-derived structural candidate"
+      }
+    },
+    {
+      "id": "hunyuan_video_15_candidate",
+      "architecture": "HunyuanVideo",
+      "kind": "diffusion_model",
+      "family": "HunyuanVideo",
+      "variant": "1.5 candidate",
+      "required": [
+        {
+          "pattern": "(?:^|\\.)double_blocks\\.0\\.attn\\.img_attn_qkv\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)double_blocks\\.0\\.attn\\.img_attn_q_norm\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)condition_embedder\\.time_embedder\\.linear_1\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)img_in\\.weight$",
+          "rank": 5
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "ComfyUI video architecture detection"
+      }
+    },
+    {
+      "id": "wan_candidate",
+      "architecture": "Wan",
+      "kind": "diffusion_model",
+      "family": "Wan",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)blocks\\.0\\.self_attn\\.q\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)patch_embedding\\.weight$",
+          "rank": 5
+        },
+        {
+          "pattern": "(?:^|\\.)text_embedding\\."
+        },
+        {
+          "pattern": "(?:^|\\.)time_embedding\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Wan-style video transformer structure"
+      }
+    },
+    {
+      "id": "clip_l",
+      "architecture": "CLIP",
+      "kind": "text_encoder",
+      "family": "CLIP-L",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)text_model\\.embeddings\\.token_embedding\\.weight$",
+          "shape": [
+            49408,
+            768
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)text_model\\.encoder\\.layers\\."
+        },
+        {
+          "pattern": "(?:^|\\.)text_model\\.final_layer_norm\\."
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)vision_model\\."
+        },
+        {
+          "pattern": "(?:^|\\.)conditioner\\.embedders\\."
+        },
+        {
+          "pattern": "(?:^|\\.)cond_stage_model\\."
+        },
+        {
+          "pattern": "(?:^|\\.)model\\.diffusion_model\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "transformers",
+        "revision": "f49b28caecaa62d8ada68f639d06aad8b2aea7b6",
+        "evidence": "Local CLIP-L fingerprint"
+      }
+    },
+    {
+      "id": "clip_vision",
+      "architecture": "CLIP Vision",
+      "kind": "vision_encoder",
+      "family": "CLIP Vision",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)vision_model\\.encoder\\.layers\\."
+        },
+        {
+          "pattern": "(?:^|\\.)vision_model\\.embeddings\\."
+        },
+        {
+          "pattern": "(?:^|\\.)visual_projection\\.weight$",
+          "rank": 2
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)text_model\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "transformers",
+        "revision": "f49b28caecaa62d8ada68f639d06aad8b2aea7b6",
+        "evidence": "Local CLIP ViT-H fingerprint"
+      }
+    },
+    {
+      "id": "t5_xxl",
+      "architecture": "T5",
+      "kind": "text_encoder",
+      "family": "T5 XXL architecture",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)encoder\\.embed_tokens\\.weight$",
+          "shape": [
+            32128,
+            4096
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)encoder\\.block\\."
+        },
+        {
+          "pattern": "(?:^|\\.)encoder\\.final_layer_norm\\.weight$"
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)decoder\\.block\\."
+        },
+        {
+          "pattern": "(?:^|\\.)model\\.diffusion_model\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "transformers",
+        "revision": "f49b28caecaa62d8ada68f639d06aad8b2aea7b6",
+        "evidence": "Local T5 XXL FP8 fingerprint"
+      }
+    },
+    {
+      "id": "qwen3_4b",
+      "architecture": "Qwen3",
+      "kind": "text_encoder",
+      "family": "Qwen3 4B architecture",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)model\\.embed_tokens\\.weight$",
+          "shape": [
+            151936,
+            2560
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)model\\.layers\\.0\\.self_attn\\.q_norm\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)model\\.layers\\.0\\.self_attn\\.k_norm\\.weight$"
+        },
+        {
+          "pattern": "^model\\.layers\\.(\\d+)\\.",
+          "blocks": {
+            "equals": 36
+          }
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "transformers",
+        "revision": "f49b28caecaa62d8ada68f639d06aad8b2aea7b6",
+        "evidence": "Local Qwen3 4B and architectural constraints"
+      }
+    },
+    {
+      "id": "flux2_vae",
+      "architecture": "FLUX.2 AE",
+      "kind": "vae",
+      "family": "FLUX.2",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)post_quant_conv\\.weight$",
+          "shape": [
+            32,
+            32,
+            1,
+            1
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)quant_conv\\.weight$",
+          "shape": [
+            64,
+            64,
+            1,
+            1
+          ]
+        },
+        {
+          "pattern": "(?:^|\\.)encoder\\.down_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)decoder\\.up_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)bn\\.running_mean$"
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)model\\.diffusion_model\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Local FLUX.2 VAE fingerprint"
+      }
+    },
+    {
+      "id": "flux_style_ae",
+      "architecture": "16-channel autoencoder",
+      "kind": "vae",
+      "family": "16-channel autoencoder",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)decoder\\.conv_in\\.weight$",
+          "dimension": {
+            "axis": 1,
+            "equals": 16
+          }
+        },
+        {
+          "pattern": "(?:^|\\.)encoder\\.down\\."
+        },
+        {
+          "pattern": "(?:^|\\.)decoder\\.up\\."
+        },
+        {
+          "pattern": "(?:^|\\.)encoder\\.conv_in\\.weight$"
+        },
+        {
+          "pattern": "(?:^|\\.)decoder\\.conv_out\\.weight$"
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)first_stage_model\\."
+        },
+        {
+          "pattern": "(?:^|\\.)model\\.diffusion_model\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Local FLUX-style AE; exact compatibility unverified"
+      }
+    },
+    {
+      "id": "ip_adapter",
+      "architecture": "IP-Adapter",
+      "kind": "ipadapter",
+      "family": "IP-Adapter",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)image_proj\\."
+        },
+        {
+          "pattern": "^ip_adapter\\.\\d+\\.to_k_ip\\.weight$"
+        },
+        {
+          "pattern": "^ip_adapter\\.\\d+\\.to_v_ip\\.weight$"
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Local IP-Adapter Plus fingerprint"
+      }
+    },
+    {
+      "id": "controlnet_diffusers",
+      "architecture": "ControlNet",
+      "kind": "controlnet",
+      "family": "ControlNet",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)controlnet_cond_embedding\\."
+        },
+        {
+          "pattern": "(?:^|\\.)controlnet_down_blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)down_blocks\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "diffusers",
+        "revision": "0fe91f0368fa636e43701120873fd4270a2e0915",
+        "evidence": "Local SDXL ControlNet fingerprints"
+      }
+    },
+    {
+      "id": "controlnet_original",
+      "architecture": "ControlNet",
+      "kind": "controlnet",
+      "family": "ControlNet",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)zero_convs\\."
+        },
+        {
+          "pattern": "(?:^|\\.)input_hint_block\\."
+        },
+        {
+          "pattern": "(?:^|\\.)input_blocks\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "comfyui",
+        "revision": "f9d2c1082613bce3cbf0c41a8285bc6a91a9f9a6",
+        "evidence": "Upstream-derived structural candidate"
+      }
+    },
+    {
+      "id": "birefnet",
+      "architecture": "BiRefNet",
+      "kind": "background_removal",
+      "family": "BiRefNet",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)bb\\.layers\\."
+        },
+        {
+          "pattern": "(?:^|\\.)decoder\\.decoder_block1\\."
+        },
+        {
+          "pattern": "(?:^|\\.)decoder\\.gdt_convs_2\\."
+        },
+        {
+          "pattern": "(?:^|\\.)squeeze_module\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "transformers",
+        "revision": "f49b28caecaa62d8ada68f639d06aad8b2aea7b6",
+        "evidence": "Local BiRefNet fingerprint"
+      }
+    },
+    {
+      "id": "sam",
+      "architecture": "Segment Anything",
+      "kind": "segmentation",
+      "family": "Segment Anything",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)image_encoder\\.patch_embed\\."
+        },
+        {
+          "pattern": "(?:^|\\.)prompt_encoder\\."
+        },
+        {
+          "pattern": "(?:^|\\.)mask_decoder\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "transformers",
+        "revision": "f49b28caecaa62d8ada68f639d06aad8b2aea7b6",
+        "evidence": "Original SAM component namespaces"
+      }
+    },
+    {
+      "id": "sam2",
+      "architecture": "Segment Anything 2",
+      "kind": "segmentation",
+      "family": "Segment Anything 2",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)image_encoder\\.trunk\\."
+        },
+        {
+          "pattern": "(?:^|\\.)memory_attention\\."
+        },
+        {
+          "pattern": "(?:^|\\.)memory_encoder\\."
+        },
+        {
+          "pattern": "(?:^|\\.)sam_mask_decoder\\."
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "transformers",
+        "revision": "f49b28caecaa62d8ada68f639d06aad8b2aea7b6",
+        "evidence": "SAM2 component namespaces"
+      }
+    },
+    {
+      "id": "rrdbnet",
+      "architecture": "RRDBNet",
+      "kind": "upscaler",
+      "family": "RRDBNet",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)conv_first\\.weight$",
+          "rank": 4
+        },
+        {
+          "pattern": "(?:^|\\.)body\\.0\\.rdb1\\."
+        },
+        {
+          "pattern": "(?:^|\\.)conv_last\\.weight$",
+          "rank": 4
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "spandrel",
+        "revision": "e1f2ea14b2eb9dc912bdf335803f8a3d481c45b8",
+        "evidence": "BasicSR-style RRDBNet structure"
+      }
+    },
+    {
+      "id": "swinir_candidate",
+      "architecture": "SwinIR",
+      "kind": "upscaler",
+      "family": "SwinIR",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)layers\\.0\\.residual_group\\.blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)conv_first\\.weight$",
+          "rank": 4
+        },
+        {
+          "pattern": "(?:^|\\.)conv_after_body\\.weight$",
+          "rank": 4
+        },
+        {
+          "pattern": "(?:^|\\.)patch_embed\\."
+        }
+      ],
+      "forbidden": [
+        {
+          "pattern": "(?:^|\\.)layers\\.0\\.residual_group\\.overlap_attn\\."
+        },
+        {
+          "pattern": "(?:^|\\.)conv_before_upsample\\.0\\."
+        }
+      ],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "spandrel",
+        "revision": "e1f2ea14b2eb9dc912bdf335803f8a3d481c45b8",
+        "evidence": "Conservative SwinIR-style candidate"
+      }
+    },
+    {
+      "id": "hat_candidate",
+      "architecture": "HAT",
+      "kind": "upscaler",
+      "family": "HAT",
+      "variant": null,
+      "required": [
+        {
+          "pattern": "(?:^|\\.)layers\\.0\\.residual_group\\.blocks\\."
+        },
+        {
+          "pattern": "(?:^|\\.)layers\\.0\\.residual_group\\.overlap_attn\\."
+        },
+        {
+          "pattern": "(?:^|\\.)conv_first\\.weight$",
+          "rank": 4
+        }
+      ],
+      "forbidden": [],
+      "optional": [],
+      "confidence": "Probable",
+      "source": {
+        "repository": "spandrel",
+        "revision": "e1f2ea14b2eb9dc912bdf335803f8a3d481c45b8",
+        "evidence": "Hybrid attention restoration structure"
+      }
+    }
+  ]
+}
