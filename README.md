@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/modelmoth-mascot.svg" width="160" alt="ModelMoth mascot">
+  <img src="assets/ModelMoth.iconset/icon_256x256@2x.png" width="160" alt="ModelMoth mascot">
 </p>
 
 <h1 align="center">ModelMoth</h1>
