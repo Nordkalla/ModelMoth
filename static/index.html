@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoRALoom</title>
+<style>
+:root {
+  --paper:#f7f4e9; --sage:#dce5d3; --ink:#344536;
+  --green:#526e4b; --line:#d6dbcb; --muted:#758071;
+}
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);
+font-family:Georgia,serif}
+button,input,select,textarea {font:inherit;color:inherit}
+button {cursor:pointer;background:var(--green);color:white;
+border:0;padding:10px 15px;border-radius:7px}
+button:hover {filter:brightness(1.1)}
+input,select,textarea {background:#fffdf6;border:1px solid var(--line);
+padding:11px;border-radius:7px;width:100%}
+textarea {resize:vertical}
+header {padding:22px 30px;border-bottom:1px solid var(--line);
+background:#edf0e3;display:flex;justify-content:space-between;
+align-items:center;gap:20px}
+h1 {font-size:30px;margin:0;font-weight:normal}
+h2,h3 {font-weight:normal}
+small,.muted {color:var(--muted)}
+.layout {display:grid;grid-template-columns:300px minmax(0,1fr);
+min-height:calc(100vh - 100px)}
+aside {background:#e9eddf;padding:22px;border-right:1px solid var(--line)}
+aside>* {margin-bottom:12px}
+main {padding:28px;max-width:1250px;width:100%;margin:auto}
+.toolbar {display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.toolbar button {flex:1}
+details {margin:10px 0}
+summary {cursor:pointer;padding:12px;background:var(--sage);
+border-radius:7px;font-size:17px}
+.entry {padding:12px;border-bottom:1px solid var(--line);
+cursor:pointer}
+.entry:hover {background:#dbe4d1}
+.entry.active {background:#ccd9c3;border-radius:7px}
+.entry strong {display:block;font-weight:normal;font-size:15px}
+.entry small {display:block;margin-top:5px}
+.panel {background:#fffdf6;border:1px solid var(--line);
+border-radius:12px;padding:24px;margin-bottom:18px}
+.pill {display:inline-block;background:var(--sage);padding:5px 9px;
+border-radius:15px;font-size:12px;margin:3px}
+.description {white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}
+pre {white-space:pre-wrap;overflow-wrap:anywhere;
+background:#edf0e3;padding:15px;border-radius:7px;font-size:12px}
+a {color:var(--green)}
+#status {font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+label {display:block;font-size:13px;margin-bottom:6px}
+@media(max-width:750px){
+.layout {grid-template-columns:1fr}
+aside {border-right:0}
+main {padding:15px}
+}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>🌿 LoRALoom</h1>
+<small>A little library of latent magic.</small>
+</div>
+<small id="count">Loading catalogue…</small>
+</header>
+<div class="layout">
+<aside>
+<label>Import from Civitai</label>
+<textarea id="urls" rows="4"
+placeholder="Paste model URLs, one per line"></textarea>
+<button style="width:100%" onclick="importModels()">Gather models</button>
+<div class="toolbar">
+<button onclick="scanFiles()">Scan local files</button>
+</div>
+<div id="status" role="status"></div>
+<hr style="border:0;border-top:1px solid var(--line)">
+<label>Search the library</label>
+<input id="search" placeholder="Pixel art, textures, styles…">
+<label>Base model family</label>
+<select id="base"><option value="">All families</option></select>
+<label>Model type</label>
+<select id="type"><option value="">All types</option></select>
+<label>Sort within family</label>
+<select id="sort">
+<option value="name">Name</option>
+<option value="rating">Personal rating</option>
+<option value="installed">Installed first</option>
+</select>
+<label>
+<input id="installed" type="checkbox" style="width:auto">
+Matched local files only
+</label>
+<div class="toolbar">
+<button onclick="copyContext()">Copy AI context</button>
+<button onclick="downloadExport('json')">JSON</button>
+<button onclick="downloadExport('md')">MD</button>
+</div>
+<div id="catalogue"></div>
+</aside>
+<main id="inspector">
+<div class="panel">
+<h2>Welcome to the library 🍄</h2>
+<p>Gather a few Civitai models to begin your collection.</p>
+<p>Every version is catalogued separately, with its intended base model,
+creator instructions, trigger words and available generation metadata.</p>
+</div>
+</main>
+</div>
+<script>
+let entries=[], selected=null;
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+
+async function request(url,options){
+ const response=await fetch(url,options);
+ if(!response.ok) throw new Error(await response.text());
+ return response.json();
+}
+function status(message){$("status").textContent=message}
+function filters(){
+ const q=$("search").value.toLowerCase();
+ let result=entries.filter(e=>
+ (!$("base").value||e.family===$("base").value)&&
+ (!$("type").value||e.type===$("type").value)&&
+ (!$("installed").checked||e.installed)&&
+ (!q||JSON.stringify(e).toLowerCase().includes(q)));
+ const sort=$("sort").value;
+ return result.sort((a,b)=>a.family.localeCompare(b.family)||
+ (sort==="rating"?b.rating-a.rating:sort==="installed"?
+ Number(b.installed)-Number(a.installed):0)||
+ a.name.localeCompare(b.name));
+}
+function options(id,values,label){
+ const previous=$(id).value;
+ $(id).innerHTML=`<option value="">${label}</option>`+
+ values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
+ $(id).value=previous;
+}
+async function load(){
+ entries=await request("/api/catalogue");
+ options("base",[...new Set(entries.map(e=>e.family))].sort(),"All families");
+ options("type",[...new Set(entries.map(e=>e.type))].sort(),"All types");
+ render();
+ if(selected) inspect(selected);
+}
+function render(){
+ const filtered=filters();
+ $("count").textContent=`${entries.length} versions · ${
+ entries.filter(e=>e.installed).length} matched`;
+ const groups={};
+ for(const e of filtered)(groups[e.family]??=[]).push(e);
+ $("catalogue").innerHTML=Object.entries(groups).map(([family,items])=>
+ `<details open><summary>${esc(family)} · ${items.length}</summary>`+
+ items.map(e=>`<div class="entry ${selected===e.version_id?"active":""}"
+ onclick="inspect(${Number(e.version_id)})">
+ <strong>${esc(e.name)}</strong>
+ <small>${esc(e.version)} · ${e.installed?"✓ Installed":"Unmatched"}</small>
+ </div>`).join("")+"</details>").join("");
+}
+function inspect(id){
+ const e=entries.find(x=>x.version_id===id);
+ if(!e)return;
+ selected=id;
+ render();
+ $("inspector").innerHTML=`
+ <div class="panel">
+ <h2>${esc(e.name)}</h2>
+ <p class="muted">${esc(e.version)} · ${esc(e.author)}</p>
+ <span class="pill">${esc(e.base_model)}</span>
+ <span class="pill">${esc(e.type)}</span>
+ <span class="pill">${e.installed?"Installed":"Unmatched"}</span>
+ <p><a href="${esc(e.url)}" target="_blank" rel="noopener">View on Civitai</a></p>
+ <button onclick="copyContext(${id})">Copy this model's AI context</button>
+ </div>
+ <div class="panel">
+ <h3>Trigger words</h3>
+ ${e.trigger_words.map(t=>`<span class="pill">${esc(t)}</span>`).join("")||
+ "Not documented"}
+ <h3>Files</h3>
+ <div class="description">${esc(e.filenames.join("\n"))}</div>
+ <h3>Matched local paths</h3>
+ <div class="description">${esc(e.local_files.join("\n")||"No hash match yet")}</div>
+ </div>
+ <div class="panel"><h3>Creator's instructions</h3>
+ <div class="description">${esc(e.description||"Not provided")}</div>
+ <h3>Version-specific instructions</h3>
+ <div class="description">${esc(e.version_description||"Not provided")}</div>
+ </div>
+ <div class="panel"><h3>Personal notes</h3>
+ <textarea id="note" rows="5">${esc(e.note)}</textarea>
+ <label>Rating (0 = untested)</label>
+ <select id="rating">${[0,1,2,3,4,5].map(n=>
+ `<option ${e.rating===n?"selected":""}>${n}</option>`).join("")}</select>
+ <p><button onclick="saveNote(${id})">Save notes</button></p></div>
+ <div class="panel"><h3>Example generation metadata</h3>
+ ${e.examples.map((x,i)=>`<details><summary>Example ${i+1}</summary>
+ <pre>${esc(JSON.stringify(x.metadata,null,2))}</pre></details>`).join("")||
+ "No generation metadata provided."}</div>`;
+}
+async function importModels(){
+ const urls=$("urls").value.split(/\s+/).filter(Boolean);
+ if(!urls.length)return;
+ status("Gathering model metadata…");
+ try{
+ const results=await request("/api/import",{
+ method:"POST",headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({urls})});
+ status(results.map(r=>r.error?
+ `Failed: ${r.url}\n${r.error}`:
+ `✓ ${r.name} (${r.versions} versions)`).join("\n"));
+ await load();
+ }catch(e){status(e.message)}
+}
+async function scanFiles(){
+ status("Scanning and hashing model files. First scan may take a while…");
+ try{
+ const r=await request("/api/scan",{method:"POST"});
+ status(`${r.files} files · ${r.newly_hashed} newly hashed · ${r.matched_versions} matches`);
+ await load();
+ }catch(e){status(e.message)}
+}
+async function saveNote(id){
+ try{
+ await request(`/api/notes/${id}`,{
+ method:"POST",headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({note:$("note").value,rating:Number($("rating").value)})});
+ await load();status("Notes saved.");
+ }catch(e){status(e.message)}
+}
+async function exportText(format,id){
+ const models=id?entries.filter(e=>e.version_id===id):filters();
+ if(format==="json")return JSON.stringify(models,null,2);
+ const parts=await Promise.all(models.map(async e=>{
+ const r=await fetch(`/api/export?compact=true&version_id=${e.version_id}`);
+ if(!r.ok)throw new Error(await r.text());
+ return (await r.text()).split("\n").slice(4).join("\n");
+ }));
+ return "# LoRALoom Model Catalogue\n\n"+parts.join("\n");
+}
+async function copyContext(id){
+ try{
+ await navigator.clipboard.writeText(await exportText("md",id));
+ status("AI context copied.");
+ }catch(e){status(e.message)}
+}
+async function downloadExport(format){
+ try{
+ const content=await exportText(format);
+ const url=URL.createObjectURL(new Blob([content],{type:"text/plain"}));
+ const a=document.createElement("a");
+ a.href=url;a.download=`loraloom-catalogue.${format}`;
+ a.click();URL.revokeObjectURL(url);
+ }catch(e){status(e.message)}
+}
+for(const id of ["search","base","type","installed","sort"])
+ $(id).addEventListener("input",render);
+load().catch(e=>status(e.message));
+</script>
+</body>
+</html>

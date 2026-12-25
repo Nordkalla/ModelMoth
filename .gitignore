@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.venv-*/
+.pytest_cache/
+.mypy_cache/
+build/
+dist/
+*.egg-info/
+
+# Local library and generated content
+/library/
+/exports/
+/models/
+/downloads/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.log
+
+# Model weights
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.pt2
+*.bin
+*.pkl
+*.sft
+*.gguf
+
+# Development backups
+*backup*
+*pre-retcon*
+*.bak
+*.orig
+
+# Private configuration
+.env
+.env.*
+*.pem
+*.key
+settings.local.json
+
+# Operating system
+.DS_Store
+Thumbs.db
